@@ -36,6 +36,7 @@ const NemiiFactory = (() => {
     furnace: { name: "炉", icon: "🔥", baseCost: 40, description: "星くず→星インゴット" },
     assembler: { name: "組み立て機", icon: "⚙️", baseCost: 120, description: "星インゴット→月の歯車" },
     dreamweaver: { name: "夢織り機", icon: "🧵", baseCost: 600, description: "月の歯車×2→夢の回路" },
+    coreforge: { name: "星核炉", icon: "🌟", baseCost: 5000, costGrowth: 1.12, description: "夢の回路×2→星核" },
     shipper: { name: "出荷ポスト", icon: "📦", baseCost: 25, description: "素材を出荷してねみい度に" },
   };
 
@@ -44,13 +45,14 @@ const NemiiFactory = (() => {
     ingot: { name: "星インゴット", icon: "▬", value: 4 },
     gear: { name: "月の歯車", icon: "⚙", value: 20 },
     circuit: { name: "夢の回路", icon: "💠", value: 180 },
+    core: { name: "星核", icon: "☀️", value: 1500 },
   };
 
   const UPGRADES = {
     click: { name: "星集め強化", icon: "⭐", baseCost: 20, max: 30, description: "クリックで得るねみい度 +1" },
     miner: { name: "採掘速度", icon: "⛏️", baseCost: 35, max: 30, description: "採掘機の速度 +25%" },
     belt: { name: "ベルト速度", icon: "💨", baseCost: 30, max: 30, description: "ベルトと出荷の速度 +25%" },
-    process: { name: "加工速度", icon: "🔥", baseCost: 60, max: 30, description: "炉・組み立て機の速度 +25%" },
+    process: { name: "加工速度", icon: "🔥", baseCost: 60, max: 30, description: "炉・組み立て機・夢織り機・星核炉の速度 +25%" },
     value: { name: "出荷ボーナス", icon: "🌙", baseCost: 80, max: 30, description: "出荷で得るねみい度 +25%" },
   };
 
@@ -61,6 +63,8 @@ const NemiiFactory = (() => {
     { id: "gear10", name: "月の歯車を10個出荷する", reward: 100, check: (s) => s.stats.shipped.gear >= 10 },
     { id: "earn1000", name: "この周回でねみい度を1,000稼ぐ", reward: 200, check: (s) => s.stats.earnedRun >= 1000 },
     { id: "prestige1", name: "転生する", reward: 100, check: (s) => s.stats.prestiges >= 1 },
+    { id: "coreforge1", name: "星核炉を設置する", reward: 2000, check: (s) => buildingCount(s, "coreforge") >= 1 },
+    { id: "coreShip1", name: "星核を出荷する", reward: 5000, check: (s) => s.stats.shipped.core >= 1 },
   ];
 
   const ACHIEVEMENTS = [
@@ -132,10 +136,32 @@ const NemiiFactory = (() => {
     { id: "sp-miners-9", name: "全鉱脈制覇・改", description: "採掘機を同時に9台置く", target: 9, special: true, metric: (s) => buildingCount(s, "miner") },
     // 鉱脈15か所への増設で追加
     { id: "sp-miners-15", name: "全鉱脈制覇・真", description: "採掘機を同時に15台置く", target: 15, special: true, metric: (s) => buildingCount(s, "miner") },
+    // 星核チェーン追加に伴う20件（既存63件のID・条件は維持）
+    { id: "core-1", name: "星核、点火", description: "星核を累計1個出荷", target: 1, metric: (s) => s.stats.lifetime.shipped.core },
+    { id: "core-25", name: "星核の量産", description: "星核を累計25個出荷", target: 25, metric: (s) => s.stats.lifetime.shipped.core },
+    { id: "core-150", name: "星核長者", description: "星核を累計150個出荷", target: 150, metric: (s) => s.stats.lifetime.shipped.core },
+    { id: "core-750", name: "星核の銀河", description: "星核を累計750個出荷", target: 750, metric: (s) => s.stats.lifetime.shipped.core },
+    { id: "core-3000", name: "星核の支配者", description: "星核を累計3,000個出荷", target: 3000, metric: (s) => s.stats.lifetime.shipped.core },
+    { id: "earned-10t", name: "ねみい度10兆突破", description: "累計ねみい度10兆を稼ぐ", target: 1e13, metric: (s) => s.stats.earnedTotal },
+    { id: "earned-100t", name: "ねみい度100兆突破", description: "累計ねみい度100兆を稼ぐ", target: 1e14, metric: (s) => s.stats.earnedTotal },
+    { id: "earned-1kei", name: "ねみい度1京突破", description: "累計ねみい度1京を稼ぐ", target: 1e16, metric: (s) => s.stats.earnedTotal },
+    { id: "prestige-30", name: "転生の達人", description: "30回転生する", target: 30, metric: (s) => s.stats.prestiges },
+    { id: "prestige-50", name: "輪廻を超えた工場長", description: "50回転生する", target: 50, metric: (s) => s.stats.prestiges },
+    { id: "shards-10000", name: "夢のかけら1万個", description: "夢のかけらを10,000個持つ", target: 10000, metric: (s) => s.shards },
+    { id: "shards-100000", name: "夢のかけら10万個", description: "夢のかけらを100,000個持つ", target: 100000, metric: (s) => s.shards },
+    { id: "shards-500000", name: "夢のかけら50万個", description: "夢のかけらを500,000個持つ", target: 500000, metric: (s) => s.shards },
+    { id: "upgrades-100", name: "限界突破チューン", description: "アップグレードの合計レベルを100にする", target: 100, metric: (s) => totalUpgradeLevels(s) },
+    { id: "clicks-2000", name: "星集めの神", description: "星を累計2,000回集める", target: 2000, metric: (s) => s.stats.lifetime.clicks },
+    { id: "sp-core-line", name: "星核ライン完成", description: "採掘機→炉→組み立て機→夢織り機→星核炉→出荷ポストを接続する", target: 1, special: true, metric: (s) => coreLineCount(s) },
+    { id: "sp-coreforges-2", name: "星核の二重奏", description: "星核炉を同時に2台置く", target: 2, special: true, metric: (s) => buildingCount(s, "coreforge") },
+    // アプリ版のモコ自動プレイ枠は、単体版では起動・オフライン進行に読み替え
+    { id: "sp-sessions-100", name: "常連工場長・真", description: "ゲームを100回開く", target: 100, special: true, metric: (s) => s.stats.lifetime.sessions },
+    { id: "sp-offline-25", name: "留守中も大忙し・真", description: "オフライン進行を25回受ける", target: 25, special: true, metric: (s) => s.stats.lifetime.offlineCount },
+    { id: "sp-buildings-55", name: "大工場", description: "設備を同時に55台置く", target: 55, special: true, metric: (s) => totalBuildings(s) },
   ];
 
   function emptyCell() {
-    return { type: null, dir: 0, item: null, count: 0, timer: 0, phase: "idle" };
+    return { type: null, dir: 0, item: null, count: 0, buffer: 0, timer: 0, phase: "idle" };
   }
 
   function cellAt(state, x, y) {
@@ -149,6 +175,7 @@ const NemiiFactory = (() => {
     cell.dir = dir;
     cell.item = null;
     cell.count = 0;
+    cell.buffer = 0;
     cell.timer = 0;
     cell.phase = "idle";
   }
@@ -165,12 +192,14 @@ const NemiiFactory = (() => {
       stats: {
         clicks: 0,
         placed: 0,
-        shipped: { dust: 0, ingot: 0, gear: 0, circuit: 0 },
+        shipped: { dust: 0, ingot: 0, gear: 0, circuit: 0, core: 0 },
+        coresSold: 0,
+        runCoresSold: 0,
         earnedRun: 0,
         earnedTotal: 0,
         prestiges: 0,
         lifetime: {
-          shipped: { dust: 0, ingot: 0, gear: 0, circuit: 0 },
+          shipped: { dust: 0, ingot: 0, gear: 0, circuit: 0, core: 0 },
           upgradesBought: 0,
           clicks: 0,
           placed: 0,
@@ -219,9 +248,17 @@ const NemiiFactory = (() => {
     const rawStats = raw.stats || {};
     const rawLifetime = rawStats.lifetime || {};
     const shipped = { ...base.stats.shipped, ...(rawStats.shipped || {}) };
+    // 星核の出荷数は shipped.core（周回）/ lifetime.shipped.core（累計）で管理し、
+    // coresSold / runCoresSold にも同期する。旧セーブは0で補完。
+    if (!rawStats.shipped || rawStats.shipped.core === undefined || rawStats.shipped.core === null) {
+      shipped.core = Math.max(0, Math.floor(finiteOr(rawStats.runCoresSold, 0)));
+    }
     for (const kind of Object.keys(ITEMS)) shipped[kind] = Math.max(0, Math.floor(finiteOr(shipped[kind], 0)));
     // 旧セーブには累計出荷がないため、現在の出荷数を累計の初期値として引き継ぐ。
     const lifetimeShipped = { ...shipped, ...(rawLifetime.shipped || {}) };
+    if (!rawLifetime.shipped || rawLifetime.shipped.core === undefined || rawLifetime.shipped.core === null) {
+      lifetimeShipped.core = Math.max(shipped.core, Math.floor(finiteOr(rawStats.coresSold, shipped.core)));
+    }
     for (const kind of Object.keys(ITEMS)) {
       lifetimeShipped[kind] = Math.max(shipped[kind], Math.floor(finiteOr(lifetimeShipped[kind], shipped[kind])));
     }
@@ -231,6 +268,8 @@ const NemiiFactory = (() => {
       clicks: Math.max(0, Math.floor(finiteOr(rawStats.clicks, 0))),
       placed: Math.max(0, Math.floor(finiteOr(rawStats.placed, 0))),
       shipped,
+      coresSold: lifetimeShipped.core,
+      runCoresSold: shipped.core,
       earnedRun: Math.max(0, finiteOr(rawStats.earnedRun, 0)),
       earnedTotal: Math.max(0, finiteOr(rawStats.earnedTotal, 0)),
       prestiges: Math.max(0, Math.floor(finiteOr(rawStats.prestiges, 0))),
@@ -271,12 +310,15 @@ const NemiiFactory = (() => {
     const normalizeCell = (cell) => {
       if (!cell || !BUILDINGS[cell.type]) return emptyCell();
       const item = ITEMS[cell.item] ? cell.item : null;
-      const maxCount = cell.type === "dreamweaver" && item === "gear" ? 2 : 1;
+      const maxCount = cell.type === "dreamweaver" && item === "gear" ? 2
+        : cell.type === "coreforge" && item === "circuit" ? 6 : 1;
       return {
         type: cell.type,
         dir: clampInt(cell.dir, 0, 3),
         item,
         count: item ? clampInt(cell.count, 1, maxCount) : 0,
+        // 星核炉の入力バッファ（夢の回路を最大6個まで保持）
+        buffer: cell.type === "coreforge" ? clampInt(cell.buffer, 0, 6) : 0,
         timer: Math.max(0, finiteOr(cell.timer, 0)),
         phase: ["idle", "processing", "done"].includes(cell.phase) ? cell.phase : "idle",
       };
@@ -352,7 +394,7 @@ const NemiiFactory = (() => {
   }
 
   function needsShipperWarning(state) {
-    const productionTypes = ["miner", "furnace", "assembler", "dreamweaver"];
+    const productionTypes = ["miner", "furnace", "assembler", "dreamweaver", "coreforge"];
     const hasProduction = productionTypes.some((type) => buildingCount(state, type) > 0);
     return hasProduction && buildingCount(state, "shipper") === 0;
   }
@@ -382,20 +424,39 @@ const NemiiFactory = (() => {
     return state.grid.some((cell, index) => cell.type === type && reachesCell(state, startIndex, index));
   }
 
+  // 採掘機→炉→組み立て機→夢織り機 まで接続されているか。
+  function weaverUpstreamComplete(state, weaverIndex) {
+    const assemblers = state.grid
+      .map((c, i) => (c.type === "assembler" && reachesCell(state, i, weaverIndex) ? i : -1))
+      .filter((i) => i >= 0);
+    return assemblers.some((assemblerIndex) =>
+      state.grid.some((c, furnaceIndex) =>
+        c.type === "furnace" && reachesCell(state, furnaceIndex, assemblerIndex) &&
+        state.grid.some((m, minerIndex) => m.type === "miner" && reachesCell(state, minerIndex, furnaceIndex))
+      )
+    );
+  }
+
   // 採掘機→炉→組み立て機→夢織り機→出荷ポストが接続された夢織り機の数。
   function circuitLineCount(state) {
     let lines = 0;
     state.grid.forEach((cell, weaverIndex) => {
       if (cell.type !== "dreamweaver") return;
       if (!reachesType(state, weaverIndex, "shipper")) return;
-      const assemblers = state.grid
-        .map((c, i) => (c.type === "assembler" && reachesCell(state, i, weaverIndex) ? i : -1))
-        .filter((i) => i >= 0);
-      const complete = assemblers.some((assemblerIndex) =>
-        state.grid.some((c, furnaceIndex) =>
-          c.type === "furnace" && reachesCell(state, furnaceIndex, assemblerIndex) &&
-          state.grid.some((m, minerIndex) => m.type === "miner" && reachesCell(state, minerIndex, furnaceIndex))
-        )
+      if (weaverUpstreamComplete(state, weaverIndex)) lines += 1;
+    });
+    return lines;
+  }
+
+  // 採掘機→炉→組み立て機→夢織り機→星核炉→出荷ポストが接続された星核炉の数。
+  function coreLineCount(state) {
+    let lines = 0;
+    state.grid.forEach((cell, forgeIndex) => {
+      if (cell.type !== "coreforge") return;
+      if (!reachesType(state, forgeIndex, "shipper")) return;
+      const complete = state.grid.some((c, weaverIndex) =>
+        c.type === "dreamweaver" && reachesCell(state, weaverIndex, forgeIndex) &&
+        weaverUpstreamComplete(state, weaverIndex)
       );
       if (complete) lines += 1;
     });
@@ -414,10 +475,10 @@ const NemiiFactory = (() => {
     const def = BUILDINGS[type];
     if (!def) return Infinity;
     const count = buildingCount(state, type);
-    const initialCounts = { miner: 1, belt: 3, furnace: 1, assembler: 1, dreamweaver: 0, shipper: 1 };
+    const initialCounts = { miner: 1, belt: 3, furnace: 1, assembler: 1, dreamweaver: 0, coreforge: 0, shipper: 1 };
     // 初期設備ぶんを差し引いて、最初の増設を買いやすくする。
     const exponent = Math.max(0, count - (initialCounts[type] || 0));
-    return Math.ceil(def.baseCost * Math.pow(1.35, exponent));
+    return Math.ceil(def.baseCost * Math.pow(def.costGrowth || 1.35, exponent));
   }
 
   function upgradeCost(state, key) {
@@ -472,6 +533,7 @@ const NemiiFactory = (() => {
     cell.dir = clampInt(dir, 0, 3);
     cell.item = null;
     cell.count = 0;
+    cell.buffer = 0;
     cell.timer = 0;
     cell.phase = "idle";
     state.stats.placed += 1;
@@ -592,6 +654,11 @@ const NemiiFactory = (() => {
       return kind === "gear" && cell.phase !== "processing" && cell.phase !== "done" &&
         (!cell.item || (cell.item === "gear" && (cell.count || 1) < 2));
     }
+    if (cell.type === "coreforge") {
+      if (kind !== "circuit") return false;
+      const held = (cell.item === "circuit" ? (cell.count || 1) : 0) + (cell.buffer || 0);
+      return held < 6;
+    }
     if (cell.item) return false;
     if (cell.type === "belt" || cell.type === "shipper") return true;
     if (cell.type === "furnace") return kind === "dust";
@@ -611,6 +678,7 @@ const NemiiFactory = (() => {
       furnace: 4.0 / speedMultiplier(state, "process"),
       assembler: 7.0 / speedMultiplier(state, "process"),
       dreamweaver: 12.0 / speedMultiplier(state, "process"),
+      coreforge: 14.0 / speedMultiplier(state, "process"),
       shipper: 0.4 / speedMultiplier(state, "belt"),
     };
   }
@@ -626,7 +694,7 @@ const NemiiFactory = (() => {
       remaining -= step;
     }
     // 詰まり検知: 出荷ポストなし、または生産設備があるのに60秒出荷なし。
-    const hasProduction = ["miner", "furnace", "assembler", "dreamweaver"]
+    const hasProduction = ["miner", "furnace", "assembler", "dreamweaver", "coreforge"]
       .some((type) => buildingCount(state, type) > 0);
     if (shippedCount > 0) {
       state.noShipmentSeconds = 0;
@@ -665,10 +733,18 @@ const NemiiFactory = (() => {
         }
 
         if (!cell.item) {
-          cell.count = 0;
-          cell.timer = 0;
-          cell.phase = "idle";
-          continue;
+          // 星核炉はバッファに夢の回路が残っていれば加工を再開する。
+          if (cell.type === "coreforge" && (cell.buffer || 0) > 0) {
+            cell.item = "circuit";
+            cell.count = cell.buffer;
+            cell.buffer = 0;
+            cell.phase = cell.count >= 2 ? "processing" : "idle";
+          } else {
+            cell.count = 0;
+            cell.timer = 0;
+            cell.phase = "idle";
+            continue;
+          }
         }
 
         if (cell.type === "belt") {
@@ -678,11 +754,12 @@ const NemiiFactory = (() => {
             if (canAccept(target, cell.item)) moves.push({ from: cell, to: target, kind: cell.item });
             else cell.timer = d.belt;
           }
-        } else if (cell.type === "furnace" || cell.type === "assembler" || cell.type === "dreamweaver") {
+        } else if (cell.type === "furnace" || cell.type === "assembler" || cell.type === "dreamweaver" || cell.type === "coreforge") {
           const recipes = {
             furnace: { input: "dust", output: "ingot", count: 1 },
             assembler: { input: "ingot", output: "gear", count: 1 },
             dreamweaver: { input: "gear", output: "circuit", count: 2 },
+            coreforge: { input: "circuit", output: "core", count: 2 },
           };
           const recipe = recipes[cell.type];
           const input = recipe.input;
@@ -691,6 +768,8 @@ const NemiiFactory = (() => {
             cell.phase = "processing";
             cell.timer += dt;
             if (cell.timer >= d[cell.type]) {
+              // 星核炉は余った夢の回路を入力バッファに残す。
+              cell.buffer = cell.type === "coreforge" ? Math.max(0, (cell.count || 1) - recipe.count) : 0;
               cell.item = output;
               cell.count = 1;
               cell.phase = "done";
@@ -719,16 +798,37 @@ const NemiiFactory = (() => {
         move.from.count = 0;
         move.from.timer = 0;
         move.from.phase = "idle";
+        // 星核炉は星核を出したらバッファの夢の回路で加工を再開する。
+        if (move.from.type === "coreforge" && (move.from.buffer || 0) > 0) {
+          move.from.item = "circuit";
+          move.from.count = move.from.buffer;
+          move.from.buffer = 0;
+          move.from.phase = move.from.count >= 2 ? "processing" : "idle";
+        }
       }
       if (move.to.type === "dreamweaver" && move.to.item === "gear" && move.kind === "gear") {
         move.to.count = Math.min(2, (move.to.count || 1) + 1);
+      } else if (move.to.type === "coreforge" && move.kind === "circuit") {
+        if (move.to.item === "circuit") {
+          move.to.count = Math.min(6, (move.to.count || 1) + 1);
+        } else if (move.to.item === "core") {
+          move.to.buffer = Math.min(6, (move.to.buffer || 0) + 1);
+        } else {
+          move.to.item = "circuit";
+          move.to.count = 1;
+        }
       } else {
         move.to.item = move.kind;
         move.to.count = 1;
       }
       move.to.timer = 0;
-      move.to.phase = (move.to.type === "furnace" || move.to.type === "assembler" ||
-        (move.to.type === "dreamweaver" && move.to.count >= 2)) ? "processing" : "idle";
+      if (move.to.type === "coreforge" && move.to.item === "core") {
+        move.to.phase = "done";
+      } else {
+        move.to.phase = (move.to.type === "furnace" || move.to.type === "assembler" ||
+          (move.to.type === "dreamweaver" && move.to.count >= 2) ||
+          (move.to.type === "coreforge" && move.to.item === "circuit" && move.to.count >= 2)) ? "processing" : "idle";
+      }
     }
 
     let shippedCount = 0;
@@ -738,6 +838,10 @@ const NemiiFactory = (() => {
       const amount = itemValue(state, kind);
       state.stats.shipped[kind] += 1;
       state.stats.lifetime.shipped[kind] += 1;
+      if (kind === "core") {
+        state.stats.coresSold = state.stats.lifetime.shipped.core;
+        state.stats.runCoresSold = state.stats.shipped.core;
+      }
       earn(state, amount);
       shippedCount += 1;
       if (state.jamPending) {
@@ -785,6 +889,8 @@ const NemiiFactory = (() => {
     };
     const fresh = createState(now);
     fresh.shards = kept.shards;
+    fresh.stats.coresSold = kept.lifetime.shipped.core || 0;
+    fresh.stats.runCoresSold = 0;
     fresh.stats.earnedTotal = kept.earnedTotal;
     fresh.stats.prestiges = kept.prestiges;
     fresh.goalsClaimed = kept.goalsClaimed;
@@ -814,6 +920,7 @@ const NemiiFactory = (() => {
         ingot: state.stats.shipped.ingot - beforeShipped.ingot,
         gear: state.stats.shipped.gear - beforeShipped.gear,
         circuit: state.stats.shipped.circuit - beforeShipped.circuit,
+        core: state.stats.shipped.core - beforeShipped.core,
       },
     };
   }
@@ -882,6 +989,7 @@ const NemiiFactory = (() => {
     goalProgress,
     needsShipperWarning,
     circuitLineCount,
+    coreLineCount,
     recordOpen,
     prestigeGain,
     collectStar,
@@ -968,7 +1076,8 @@ if (typeof document !== "undefined") {
         const minutes = Math.floor((result.seconds % 3600) / 60);
         const timeText = hours ? `${hours}時間${minutes}分` : `${minutes}分`;
         const circuitText = result.shipped.circuit ? `、夢の回路 ${format(result.shipped.circuit)}個` : "";
-        const message = `おかえり、ねみ🌙 ${timeText}の間にねみい度 +${format(result.earned)}、月の歯車 ${format(result.shipped.gear)}個${circuitText}出荷したよ${result.capped ? "（オフライン進行は最大8時間）" : ""}`;
+        const coreText = result.shipped.core ? `、星核 ${format(result.shipped.core)}個` : "";
+        const message = `おかえり、ねみ🌙 ${timeText}の間にねみい度 +${format(result.earned)}、月の歯車 ${format(result.shipped.gear)}個${circuitText}${coreText}出荷したよ${result.capped ? "（オフライン進行は最大8時間）" : ""}`;
         state.log.push(message);
         state.log = state.log.slice(-30);
         showToast(message);
@@ -1074,8 +1183,11 @@ if (typeof document !== "undefined") {
       arrow.textContent = cell.type && cell.type !== "shipper" ? "→" : "";
       arrow.style.transform = `rotate(${cell.dir * 90}deg)`;
       const item = el.querySelector(".item");
+      const heldCount = cell.type === "dreamweaver" && cell.item === "gear" ? cell.count || 1
+        : cell.type === "coreforge" && cell.item === "circuit" ? cell.count || 1
+        : cell.type === "coreforge" && cell.item === "core" && (cell.buffer || 0) > 0 ? cell.buffer : 0;
       item.textContent = cell.item
-        ? `${G.ITEMS[cell.item].icon}${cell.type === "dreamweaver" && cell.item === "gear" ? `×${cell.count || 1}` : ""}`
+        ? `${G.ITEMS[cell.item].icon}${heldCount ? `×${heldCount}` : ""}`
         : "";
       item.className = `item${cell.item ? ` item-${cell.item}` : ""}${cell.phase === "processing" ? " processing" : ""}`;
     }
@@ -1164,6 +1276,7 @@ if (typeof document !== "undefined") {
     setNum($("#click-value"), G.clickValue(state), "+");
     setNum($("#shipped-gear"), state.stats.shipped.gear);
     setNum($("#shipped-circuit"), state.stats.shipped.circuit);
+    setNum($("#shipped-core"), state.stats.shipped.core);
     setNum($("#earned-run"), state.stats.earnedRun);
     const gain = G.prestigeGain(state);
     setNum($("#prestige-gain"), gain);

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="星くずを加工して月の歯車や夢の回路を出荷する、放置・工場自動化ゲーム「ねみい工場」">
+  <meta name="description" content="星くずを加工して月の歯車や夢の回路、星核を出荷する、放置・工場自動化ゲーム「ねみい工場」">
   <title>ねみい工場</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
@@ -14,7 +14,7 @@
       <div>
         <p class="eyebrow">放置 × 工場自動化</p>
         <h1>ねみい工場 🌙</h1>
-        <p class="lead">星くずを掘って、星インゴット、月の歯車、夢の回路へ加工して出荷しよう。ねみい間も工場は回るよ。</p>
+        <p class="lead">星くずを掘って、星インゴット、月の歯車、夢の回路、星核へ加工して出荷しよう。ねみい間も工場は回るよ。</p>
       </div>
     </header>
 
@@ -44,6 +44,10 @@
           <span>夢の回路 出荷</span>
           <strong id="shipped-circuit">0</strong>
         </div>
+        <div class="stat core-stat">
+          <span>星核 出荷</span>
+          <strong id="shipped-core">0</strong>
+        </div>
         <button id="collect" class="collect-button" type="button">
           ⭐ 星を集める <span id="click-value">+1</span>
         </button>
@@ -52,7 +56,7 @@
 
     <button id="goal-banner" class="goal-banner" type="button" aria-label="目標：実績コンプリート。タップで実績を開く">
       <span class="goal-banner-head">
-        <strong id="goal-banner-title">目標：実績コンプリート 0/63（0%）</strong>
+        <strong id="goal-banner-title">目標：実績コンプリート 0/83（0%）</strong>
         <span class="goal-banner-link">実績を見る ›</span>
       </span>
       <span class="goal-banner-bar" aria-hidden="true"><span id="goal-banner-fill"></span></span>
@@ -88,7 +92,7 @@
         </button>
       </div>
       <div id="tools" class="tools"></div>
-      <p class="hint">流れは「採掘機 → ベルト → 炉 → ベルト → 組み立て機 → ベルト → 出荷ポスト」。夢織り機は月の歯車を2個集めて夢の回路にするよ。</p>
+      <p class="hint">流れは「採掘機 → ベルト → 炉 → ベルト → 組み立て機 → ベルト → 出荷ポスト」。夢織り機は月の歯車を2個集めて夢の回路に、星核炉は夢の回路を2個集めて星核にするよ。</p>
     </section>
 
     <div class="columns" data-panel="upgrades" hidden>
@@ -107,7 +111,7 @@
     <section class="panel achievements-panel" aria-label="実績" data-panel="achievements" hidden>
       <div class="panel-head">
         <h2>実績 🏆</h2>
-        <strong id="achievement-summary">0 / 63 解除・生産ボーナス +0%</strong>
+        <strong id="achievement-summary">0 / 83 解除・生産ボーナス +0%</strong>
       </div>
       <p class="small">実績を1件解除するごとに、工場の生産速度が恒久的に +2% されるよ。転生しても実績とボーナスは残るよ。</p>
       <ul id="achievements" class="achievements"></ul>
@@ -142,12 +146,12 @@
     <ol>
       <li>「星を集める」で最初のねみい度を稼ぐ。</li>
       <li>設備を選んで空きマスに置く。向きボタンで出力方向を変えられる。</li>
-      <li>採掘機が星くずを掘り、炉で星インゴット、組み立て機で月の歯車になる。夢織り機は月の歯車2個から夢の回路を作る。</li>
+      <li>採掘機が星くずを掘り、炉で星インゴット、組み立て機で月の歯車になる。夢織り機は月の歯車2個から夢の回路を作り、星核炉は夢の回路2個から星核（出荷価格1,500）を作る。</li>
       <li>出荷ポストに入るとねみい度になる。加工した素材ほど高く売れる。</li>
       <li>アップグレードと設備増設でラインを太くしよう。</li>
       <li>この周回で600以上稼ぐと転生でき、夢のかけらで永久に加速する。</li>
       <li>工場は10列×8行。採掘機は鉱脈（✦、全部で15か所）の上にだけ置ける。スマホでは「拡大表示」でスクロールしながらタップしやすくできる。</li>
-      <li>実績は全63件（うち特殊実績23件）。1件解除ごとに生産速度が恒久的に +2% される。</li>
+      <li>実績は全83件（うち特殊実績28件）。1件解除ごとに生産速度が恒久的に +2% される。</li>
     </ol>
     <p>置いた設備は「回転」で向き変更、「撤去」で半額返金。ベルトと撤去はドラッグでも使えるよ。</p>
     <button id="help-close" class="collect-button" type="button">閉じる</button>
