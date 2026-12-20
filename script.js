@@ -552,6 +552,34 @@ const NemiiFactory = (() => {
     };
   }
 
+  // 次に狙う実績: 未解除の中で達成率が最も高いもの（同率なら残りが少ないもの）
+  function nextAchievementTarget(state) {
+    let best = null;
+    for (const achievement of ACHIEVEMENTS) {
+      const progress = achievementProgress(state, achievement);
+      if (progress.unlocked) continue;
+      const remaining = progress.target - progress.current;
+      if (!best || progress.ratio > best.progress.ratio ||
+          (progress.ratio === best.progress.ratio && remaining < best.progress.target - best.progress.current)) {
+        best = { achievement, progress };
+      }
+    }
+    return best;
+  }
+
+  // ゲームの目標は実績コンプリート。バナー表示用の値をまとめる。
+  function goalProgress(state) {
+    const total = ACHIEVEMENTS.length;
+    const unlocked = state.achievementsUnlocked ? state.achievementsUnlocked.length : 0;
+    return {
+      unlocked,
+      total,
+      percent: total ? Math.round((unlocked / total) * 100) : 100,
+      ratio: total ? unlocked / total : 1,
+      next: nextAchievementTarget(state),
+    };
+  }
+
   function checkProgress(state) {
     const goals = checkGoals(state);
     const achievements = checkAchievements(state);
@@ -850,6 +878,8 @@ const NemiiFactory = (() => {
     prestigeMultiplier,
     achievementMultiplier,
     achievementProgress,
+    nextAchievementTarget,
+    goalProgress,
     needsShipperWarning,
     circuitLineCount,
     recordOpen,
@@ -1106,7 +1136,25 @@ if (typeof document !== "undefined") {
     }
   }
 
+  function renderGoalBanner() {
+    const goal = G.goalProgress(state);
+    $("#goal-banner-title").textContent =
+      `目標：実績コンプリート ${goal.unlocked}/${goal.total}（${goal.percent}%）`;
+    $("#goal-banner-fill").style.width = `${Math.round(goal.ratio * 100)}%`;
+    const nextEl = $("#goal-banner-next");
+    if (goal.next) {
+      const { achievement, progress } = goal.next;
+      nextEl.textContent =
+        `次に狙う実績「${achievement.name}」${format(progress.current)} / ${format(progress.target)}（${Math.floor(progress.ratio * 100)}%）`;
+      nextEl.title = `${achievement.name}: ${G.exactNum(progress.current)} / ${G.exactNum(progress.target)}`;
+    } else {
+      nextEl.textContent = "実績コンプリート達成！🏆";
+      nextEl.title = "";
+    }
+  }
+
   function render(full = true) {
+    renderGoalBanner();
     setNum($("#nemi"), state.nemi);
     setNum($("#shards"), state.shards);
     const multiplier = G.prestigeMultiplier(state);
@@ -1177,6 +1225,7 @@ if (typeof document !== "undefined") {
     });
     selectTab("factory");
 
+    $("#goal-banner").addEventListener("click", () => selectTab("achievements"));
     $("#collect").addEventListener("click", () => {
       const amount = G.collectStar(state);
       showToast(`星を集めたよ +${format(amount)}🌙`);
