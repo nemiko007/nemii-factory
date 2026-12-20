@@ -231,6 +231,12 @@ const NemiiFactory = (() => {
     return state.grid.filter((cell) => cell.type === type).length;
   }
 
+  function needsShipperWarning(state) {
+    const productionTypes = ["miner", "furnace", "assembler", "dreamweaver"];
+    const hasProduction = productionTypes.some((type) => buildingCount(state, type) > 0);
+    return hasProduction && buildingCount(state, "shipper") === 0;
+  }
+
   function buildingCost(state, type) {
     const def = BUILDINGS[type];
     if (!def) return Infinity;
@@ -596,6 +602,7 @@ const NemiiFactory = (() => {
     prestigeMultiplier,
     achievementMultiplier,
     achievementProgress,
+    needsShipperWarning,
     prestigeGain,
     collectStar,
     placeBuilding,
@@ -854,6 +861,7 @@ if (typeof document !== "undefined") {
     $("#prestige-note").textContent = gain >= 1
       ? `今転生すると夢のかけら +${gain}。工場・ねみい度・強化はリセットされるよ。`
       : `この周回で ${format(state.stats.earnedRun)} / 600 稼ぐと夢のかけら1個で転生できるよ。`;
+    $("#shipper-warning").hidden = !G.needsShipperWarning(state);
     renderGrid();
     renderTools();
     if (full) {
