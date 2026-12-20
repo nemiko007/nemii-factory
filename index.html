@@ -16,29 +16,37 @@
         <h1>ねみい工場 🌙</h1>
         <p class="lead">星くずを掘って、星インゴット、月の歯車、夢の回路へ加工して出荷しよう。ねみい間も工場は回るよ。</p>
       </div>
-      <button id="help-button" class="ghost-button" type="button">遊び方</button>
     </header>
 
     <section class="stats" aria-label="資源">
-      <div class="stat main-stat">
-        <span>ねみい度</span>
-        <strong><span id="nemi">0</span> 🌙</strong>
+      <div class="stats-row">
+        <div class="stat main-stat">
+          <span>ねみい度</span>
+          <strong><span id="nemi">0</span> 🌙</strong>
+        </div>
+        <button id="zoom-toggle" class="ghost-button" type="button" aria-pressed="false">拡大表示</button>
+        <button id="help-button" class="ghost-button" type="button">遊び方</button>
       </div>
-      <div class="stat">
-        <span>夢のかけら</span>
-        <strong id="shards">0</strong>
-      </div>
-      <div class="stat">
-        <span>永久倍率</span>
-        <strong id="multiplier">×1.00</strong>
-      </div>
-      <div class="stat">
-        <span>月の歯車 出荷</span>
-        <strong id="shipped-gear">0</strong>
-      </div>
-      <div class="stat circuit-stat">
-        <span>夢の回路 出荷</span>
-        <strong id="shipped-circuit">0</strong>
+      <div class="stats-row">
+        <div class="stat">
+          <span>夢のかけら</span>
+          <strong id="shards">0</strong>
+        </div>
+        <div class="stat">
+          <span>永久倍率</span>
+          <strong id="multiplier">×1.00</strong>
+        </div>
+        <div class="stat">
+          <span>月の歯車 出荷</span>
+          <strong id="shipped-gear">0</strong>
+        </div>
+        <div class="stat circuit-stat">
+          <span>夢の回路 出荷</span>
+          <strong id="shipped-circuit">0</strong>
+        </div>
+        <button id="collect" class="collect-button" type="button">
+          ⭐ 星を集める <span id="click-value">+1</span>
+        </button>
       </div>
     </section>
 
@@ -46,7 +54,7 @@
       <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="factory">🏭 工場</button>
       <button class="tab" type="button" role="tab" aria-selected="false" data-tab="upgrades">⬆️ 強化</button>
       <button class="tab" type="button" role="tab" aria-selected="false" data-tab="achievements">🏆 実績</button>
-      <button class="tab" type="button" role="tab" aria-selected="false" data-tab="prestige">🌙 転生</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab="prestige">転生</button>
     </nav>
 
     <section class="factory-card" aria-label="工場" data-panel="factory">
@@ -54,12 +62,6 @@
         <div>
           <h2>工場フロア</h2>
           <p>10列×8行の工場フロア。設備を選んで空きマスをタップ。採掘機は鉱脈（✦）の上に置いてね。ベルトはドラッグで連続配置できるよ。</p>
-        </div>
-        <div class="factory-actions">
-          <button id="zoom-toggle" class="ghost-button" type="button" aria-pressed="false">拡大表示</button>
-          <button id="collect" class="collect-button" type="button">
-            ⭐ 星を集める <span id="click-value">+1</span>
-          </button>
         </div>
       </div>
 

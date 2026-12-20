@@ -802,6 +802,29 @@ const NemiiFactory = (() => {
     }
   }
 
+  const NUM_UNITS = [
+    [1e20, "垓"], [1e16, "京"], [1e12, "兆"], [1e8, "億"], [1e4, "万"],
+  ];
+
+  // 大きな数字は万/億/兆/京/垓で省略表示する（内部計算は正確な値のまま）
+  function formatNum(n) {
+    if (!Number.isFinite(n)) return "∞";
+    const abs = Math.abs(n);
+    for (const [unit, label] of NUM_UNITS) {
+      if (abs >= unit) {
+        const text = (n / unit).toFixed(2).replace(/\.0+$|(\.\d)0$/, "$1");
+        return `${text}${label}`;
+      }
+    }
+    return Math.floor(n).toLocaleString("ja-JP");
+  }
+
+  // title属性用の正確な値
+  function exactNum(n) {
+    if (!Number.isFinite(n)) return "∞";
+    return Math.floor(n).toLocaleString("ja-JP");
+  }
+
   return {
     COLS,
     ROWS,
@@ -843,6 +866,8 @@ const NemiiFactory = (() => {
     deserialize,
     checkGoals,
     checkAchievements,
+    formatNum,
+    exactNum,
   };
 })();
 
@@ -870,12 +895,12 @@ if (typeof document !== "undefined") {
   const achievementsEl = $("#achievements");
   const logEl = $("#log");
 
-  function format(n) {
-    if (!Number.isFinite(n)) return "∞";
-    if (Math.abs(n) >= 1e12) return `${(n / 1e12).toFixed(2)}兆`;
-    if (Math.abs(n) >= 1e8) return `${(n / 1e8).toFixed(2)}億`;
-    if (Math.abs(n) >= 1e4) return `${(n / 1e4).toFixed(2)}万`;
-    return Math.floor(n).toLocaleString("ja-JP");
+  const format = G.formatNum;
+
+  // 省略表示しつつ、正確な値をtitleで確認できるようにする
+  function setNum(el, value, prefix = "", suffix = "") {
+    el.textContent = `${prefix}${format(value)}${suffix}`;
+    el.title = `${prefix}${G.exactNum(value)}${suffix}`;
   }
 
   function showToast(message) {
@@ -912,8 +937,8 @@ if (typeof document !== "undefined") {
         const hours = Math.floor(result.seconds / 3600);
         const minutes = Math.floor((result.seconds % 3600) / 60);
         const timeText = hours ? `${hours}時間${minutes}分` : `${minutes}分`;
-        const circuitText = result.shipped.circuit ? `、夢の回路 ${result.shipped.circuit}個` : "";
-        const message = `おかえり、ねみ🌙 ${timeText}の間にねみい度 +${format(result.earned)}、月の歯車 ${result.shipped.gear}個${circuitText}出荷したよ${result.capped ? "（オフライン進行は最大8時間）" : ""}`;
+        const circuitText = result.shipped.circuit ? `、夢の回路 ${format(result.shipped.circuit)}個` : "";
+        const message = `おかえり、ねみ🌙 ${timeText}の間にねみい度 +${format(result.earned)}、月の歯車 ${format(result.shipped.gear)}個${circuitText}出荷したよ${result.capped ? "（オフライン進行は最大8時間）" : ""}`;
         state.log.push(message);
         state.log = state.log.slice(-30);
         showToast(message);
@@ -992,6 +1017,7 @@ if (typeof document !== "undefined") {
       if (G.BUILDINGS[key]) {
         const cost = G.buildingCost(state, key);
         small.textContent = `${format(cost)} 🌙`;
+        small.title = `${G.exactNum(cost)} 🌙`;
         button.disabled = state.nemi < cost;
       } else {
         small.textContent = key === "rotate" ? "向き変更" : "半額返金";
@@ -1038,6 +1064,7 @@ if (typeof document !== "undefined") {
         <span class="upgrade-icon">${def.icon}</span>
         <span class="upgrade-main"><strong>${def.name} Lv.${level}</strong><small>${def.description}</small></span>
         <span class="upgrade-cost">${Number.isFinite(cost) ? `${format(cost)} 🌙` : "MAX"}</span>`;
+      if (Number.isFinite(cost)) button.querySelector(".upgrade-cost").title = `${G.exactNum(cost)} 🌙`;
       button.addEventListener("click", () => {
         const result = G.buyUpgrade(state, key);
         if (!result.ok) showToast(result.reason);
@@ -1054,7 +1081,7 @@ if (typeof document !== "undefined") {
       const done = state.goalsClaimed.includes(goal.id);
       const li = document.createElement("li");
       li.className = done ? "done" : "";
-      li.innerHTML = `<span>${done ? "✅" : "⬜"} ${goal.name}</span><strong>+${goal.reward}</strong>`;
+      li.innerHTML = `<span>${done ? "✅" : "⬜"} ${goal.name}</span><strong title="+${G.exactNum(goal.reward)}">+${format(goal.reward)}</strong>`;
       goalsEl.appendChild(li);
     }
   }
@@ -1071,7 +1098,7 @@ if (typeof document !== "undefined") {
       li.innerHTML = `
         <div class="achievement-head">
           <strong>${progress.unlocked ? "🏆" : "⬜"} ${achievement.name}${achievement.special ? ' <em class="special-badge">特殊</em>' : ""}</strong>
-          <span>${format(progress.current)} / ${format(progress.target)}</span>
+          <span title="${G.exactNum(progress.current)} / ${G.exactNum(progress.target)}">${format(progress.current)} / ${format(progress.target)}</span>
         </div>
         <small>${achievement.description}・生産 +2%</small>
         <div class="progress" aria-hidden="true"><span style="width:${Math.round(progress.ratio * 100)}%"></span></div>`;
@@ -1080,18 +1107,26 @@ if (typeof document !== "undefined") {
   }
 
   function render(full = true) {
-    $("#nemi").textContent = format(state.nemi);
-    $("#shards").textContent = format(state.shards);
-    $("#multiplier").textContent = `×${G.prestigeMultiplier(state).toFixed(2)}`;
-    $("#click-value").textContent = `+${format(G.clickValue(state))}`;
-    $("#shipped-gear").textContent = format(state.stats.shipped.gear);
-    $("#shipped-circuit").textContent = format(state.stats.shipped.circuit);
-    $("#earned-run").textContent = format(state.stats.earnedRun);
+    setNum($("#nemi"), state.nemi);
+    setNum($("#shards"), state.shards);
+    const multiplier = G.prestigeMultiplier(state);
+    const multiplierEl = $("#multiplier");
+    multiplierEl.textContent = multiplier < 1e4 ? `×${multiplier.toFixed(2)}` : `×${format(multiplier)}`;
+    multiplierEl.title = `×${multiplier.toLocaleString("ja-JP", { maximumFractionDigits: 2 })}`;
+    setNum($("#click-value"), G.clickValue(state), "+");
+    setNum($("#shipped-gear"), state.stats.shipped.gear);
+    setNum($("#shipped-circuit"), state.stats.shipped.circuit);
+    setNum($("#earned-run"), state.stats.earnedRun);
     const gain = G.prestigeGain(state);
-    $("#prestige-gain").textContent = gain;
+    setNum($("#prestige-gain"), gain);
+    const prestigeTab = document.querySelector('[data-tab="prestige"]');
+    if (prestigeTab) {
+      prestigeTab.title = `転生（夢のかけら +${G.exactNum(gain)}）`;
+      prestigeTab.setAttribute("aria-label", `転生（夢のかけら +${G.exactNum(gain)}）`);
+    }
     $("#prestige-button").disabled = gain < 1;
     $("#prestige-note").textContent = gain >= 1
-      ? `今転生すると夢のかけら +${gain}。工場・ねみい度・強化はリセットされるよ。`
+      ? `今転生すると夢のかけら +${format(gain)}。工場・ねみい度・強化はリセットされるよ。`
       : `この周回で ${format(state.stats.earnedRun)} / 600 稼ぐと夢のかけら1個で転生できるよ。`;
     $("#shipper-warning").hidden = !G.needsShipperWarning(state);
     renderGrid();
@@ -1162,9 +1197,9 @@ if (typeof document !== "undefined") {
     $("#prestige-button").addEventListener("click", () => {
       const gain = G.prestigeGain(state);
       if (gain < 1) return;
-      if (!window.confirm(`転生して夢のかけらを${gain}個得る？ 工場・ねみい度・強化はリセットされるよ。`)) return;
+      if (!window.confirm(`転生して夢のかけらを${format(gain)}個得る？ 工場・ねみい度・強化はリセットされるよ。`)) return;
       const result = G.prestige(state);
-      showToast(result.ok ? `転生完了！夢のかけら +${result.gain}🌙` : result.reason);
+      showToast(result.ok ? `転生完了！夢のかけら +${format(result.gain)}🌙` : result.reason);
       save();
       render();
     });

@@ -104,11 +104,38 @@ footer p,
   white-space: nowrap;
 }
 
+/* ヘッダーは2段組み: 大きな数字でも重ならず、横はみ出ししない */
 .stats {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 10px 0 16px;
+  max-width: 100%;
+}
+
+.stats-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.stats-row .stat {
+  flex: 1 1 0;
+}
+
+.stats-row .main-stat {
+  flex: 2 1 0;
+}
+
+.stats-row .ghost-button,
+.stats-row .collect-button {
+  flex: 0 1 auto;
+  align-self: center;
+  white-space: nowrap;
+  font-size: clamp(0.72rem, 3.2vw, 0.95rem);
+  padding: 9px clamp(8px, 2.5vw, 16px);
 }
 
 .stat,
@@ -122,21 +149,26 @@ footer p,
 }
 
 .stat {
-  padding: 14px;
+  padding: clamp(8px, 2.5vw, 14px);
   min-width: 0;
 }
 
 .stat span {
   display: block;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: clamp(0.65rem, 2.8vw, 0.85rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .stat strong {
   display: block;
   margin-top: 4px;
-  font-size: clamp(1.1rem, 4vw, 1.7rem);
-  overflow-wrap: anywhere;
+  font-size: clamp(0.95rem, 4vw, 1.7rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .main-stat {
@@ -166,7 +198,10 @@ footer p,
   padding: 10px 4px;
   cursor: pointer;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(0.78rem, 3.6vw, 1rem);
 }
 
 .tab.active {
