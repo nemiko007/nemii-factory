@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="星くずを加工して月の歯車を出荷する、放置・工場自動化ゲーム「ねみい工場」">
+  <meta name="description" content="星くずを加工して月の歯車や夢の回路を出荷する、放置・工場自動化ゲーム「ねみい工場」">
   <title>ねみい工場</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
@@ -14,7 +14,7 @@
       <div>
         <p class="eyebrow">放置 × 工場自動化</p>
         <h1>ねみい工場 🌙</h1>
-        <p class="lead">星くずを掘って、星インゴットにして、月の歯車を出荷しよう。ねみい間も工場は回るよ。</p>
+        <p class="lead">星くずを掘って、星インゴット、月の歯車、夢の回路へ加工して出荷しよう。ねみい間も工場は回るよ。</p>
       </div>
       <button id="help-button" class="ghost-button" type="button">遊び方</button>
     </header>
@@ -35,6 +35,10 @@
       <div class="stat">
         <span>月の歯車 出荷</span>
         <strong id="shipped-gear">0</strong>
+      </div>
+      <div class="stat circuit-stat">
+        <span>夢の回路 出荷</span>
+        <strong id="shipped-circuit">0</strong>
       </div>
     </section>
 
@@ -58,7 +62,7 @@
         </button>
       </div>
       <div id="tools" class="tools"></div>
-      <p class="hint">流れは「採掘機 → ベルト → 炉 → ベルト → 組み立て機 → ベルト → 出荷ポスト」。矢印の向きに出力するよ。</p>
+      <p class="hint">流れは「採掘機 → ベルト → 炉 → ベルト → 組み立て機 → ベルト → 出荷ポスト」。夢織り機は月の歯車を2個集めて夢の回路にするよ。</p>
     </section>
 
     <div class="columns">
@@ -73,6 +77,15 @@
         <p class="small">この周回の獲得: <strong id="earned-run">0</strong> 🌙</p>
       </section>
     </div>
+
+    <section class="panel achievements-panel" aria-label="実績">
+      <div class="panel-head">
+        <h2>実績 🏆</h2>
+        <strong id="achievement-summary">0 / 20 解除・生産ボーナス +0%</strong>
+      </div>
+      <p class="small">実績を1件解除するごとに、工場の生産速度が恒久的に +2% されるよ。転生しても実績とボーナスは残るよ。</p>
+      <ul id="achievements" class="achievements"></ul>
+    </section>
 
     <div class="columns">
       <section class="panel prestige" aria-label="転生">
@@ -103,10 +116,11 @@
     <ol>
       <li>「星を集める」で最初のねみい度を稼ぐ。</li>
       <li>設備を選んで空きマスに置く。向きボタンで出力方向を変えられる。</li>
-      <li>採掘機が星くずを掘り、炉で星インゴット、組み立て機で月の歯車になる。</li>
+      <li>採掘機が星くずを掘り、炉で星インゴット、組み立て機で月の歯車になる。夢織り機は月の歯車2個から夢の回路を作る。</li>
       <li>出荷ポストに入るとねみい度になる。加工した素材ほど高く売れる。</li>
       <li>アップグレードと設備増設でラインを太くしよう。</li>
       <li>この周回で600以上稼ぐと転生でき、夢のかけらで永久に加速する。</li>
+      <li>実績は全20件。1件解除ごとに生産速度が恒久的に +2% される。</li>
     </ol>
     <p>置いた設備は「回転」で向き変更、「撤去」で半額返金。ベルトと撤去はドラッグでも使えるよ。</p>
     <button id="help-close" class="collect-button" type="button">閉じる</button>

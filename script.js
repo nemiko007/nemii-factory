@@ -23,6 +23,7 @@ const NemiiFactory = (() => {
     belt: { name: "ベルト", icon: "➡️", baseCost: 5, description: "素材を運ぶ" },
     furnace: { name: "炉", icon: "🔥", baseCost: 40, description: "星くず→星インゴット" },
     assembler: { name: "組み立て機", icon: "⚙️", baseCost: 120, description: "星インゴット→月の歯車" },
+    dreamweaver: { name: "夢織り機", icon: "🧵", baseCost: 600, description: "月の歯車×2→夢の回路" },
     shipper: { name: "出荷ポスト", icon: "📦", baseCost: 25, description: "素材を出荷してねみい度に" },
   };
 
@@ -30,6 +31,7 @@ const NemiiFactory = (() => {
     dust: { name: "星くず", icon: "✦", value: 1 },
     ingot: { name: "星インゴット", icon: "▬", value: 4 },
     gear: { name: "月の歯車", icon: "⚙", value: 20 },
+    circuit: { name: "夢の回路", icon: "💠", value: 180 },
   };
 
   const UPGRADES = {
@@ -49,8 +51,31 @@ const NemiiFactory = (() => {
     { id: "prestige1", name: "転生する", reward: 100, check: (s) => s.stats.prestiges >= 1 },
   ];
 
+  const ACHIEVEMENTS = [
+    { id: "gear1", name: "はじめての月の歯車", description: "月の歯車を累計1個出荷", target: 1, metric: (s) => s.stats.lifetime.shipped.gear },
+    { id: "gear25", name: "歯車ライン始動", description: "月の歯車を累計25個出荷", target: 25, metric: (s) => s.stats.lifetime.shipped.gear },
+    { id: "gear100", name: "月明かり量産", description: "月の歯車を累計100個出荷", target: 100, metric: (s) => s.stats.lifetime.shipped.gear },
+    { id: "gear500", name: "歯車の大工場", description: "月の歯車を累計500個出荷", target: 500, metric: (s) => s.stats.lifetime.shipped.gear },
+    { id: "circuit1", name: "夢を織る", description: "夢の回路を累計1個出荷", target: 1, metric: (s) => s.stats.lifetime.shipped.circuit },
+    { id: "circuit10", name: "夢回路ライン", description: "夢の回路を累計10個出荷", target: 10, metric: (s) => s.stats.lifetime.shipped.circuit },
+    { id: "circuit50", name: "夢の大織物", description: "夢の回路を累計50個出荷", target: 50, metric: (s) => s.stats.lifetime.shipped.circuit },
+    { id: "ship100", name: "出荷ポスト大忙し", description: "素材を累計100個出荷", target: 100, metric: (s) => totalLifetimeShipped(s) },
+    { id: "ship1000", name: "星空物流王", description: "素材を累計1,000個出荷", target: 1000, metric: (s) => totalLifetimeShipped(s) },
+    { id: "earn1000", name: "ねみい度1,000", description: "累計ねみい度1,000を稼ぐ", target: 1000, metric: (s) => s.stats.earnedTotal },
+    { id: "earn10000", name: "ねみい度10,000", description: "累計ねみい度10,000を稼ぐ", target: 10000, metric: (s) => s.stats.earnedTotal },
+    { id: "earn100000", name: "ねみい度100,000", description: "累計ねみい度100,000を稼ぐ", target: 100000, metric: (s) => s.stats.earnedTotal },
+    { id: "earn1000000", name: "ねみい度1,000,000", description: "累計ねみい度1,000,000を稼ぐ", target: 1000000, metric: (s) => s.stats.earnedTotal },
+    { id: "prestige1", name: "はじめての転生", description: "1回転生する", target: 1, metric: (s) => s.stats.prestiges },
+    { id: "prestige3", name: "夢のかけら集め", description: "3回転生する", target: 3, metric: (s) => s.stats.prestiges },
+    { id: "prestige5", name: "転生の常連", description: "5回転生する", target: 5, metric: (s) => s.stats.prestiges },
+    { id: "buildings12", name: "工場拡張中", description: "設備を同時に12台置く", target: 12, metric: (s) => totalBuildings(s) },
+    { id: "buildings20", name: "ぎっしり工場", description: "設備を同時に20台置く", target: 20, metric: (s) => totalBuildings(s) },
+    { id: "upgrades10", name: "強化はじめ", description: "アップグレードを累計10回買う", target: 10, metric: (s) => s.stats.lifetime.upgradesBought },
+    { id: "upgrades30", name: "強化マスター", description: "アップグレードを累計30回買う", target: 30, metric: (s) => s.stats.lifetime.upgradesBought },
+  ];
+
   function emptyCell() {
-    return { type: null, dir: 0, item: null, timer: 0, phase: "idle" };
+    return { type: null, dir: 0, item: null, count: 0, timer: 0, phase: "idle" };
   }
 
   function cellAt(state, x, y) {
@@ -63,6 +88,7 @@ const NemiiFactory = (() => {
     cell.type = type;
     cell.dir = dir;
     cell.item = null;
+    cell.count = 0;
     cell.timer = 0;
     cell.phase = "idle";
   }
@@ -75,13 +101,18 @@ const NemiiFactory = (() => {
       grid: Array.from({ length: WIDTH * HEIGHT }, emptyCell),
       upgrades: { click: 0, miner: 0, belt: 0, process: 0, value: 0 },
       goalsClaimed: [],
+      achievementsUnlocked: [],
       stats: {
         clicks: 0,
         placed: 0,
-        shipped: { dust: 0, ingot: 0, gear: 0 },
+        shipped: { dust: 0, ingot: 0, gear: 0, circuit: 0 },
         earnedRun: 0,
         earnedTotal: 0,
         prestiges: 0,
+        lifetime: {
+          shipped: { dust: 0, ingot: 0, gear: 0, circuit: 0 },
+          upgradesBought: 0,
+        },
       },
       log: ["工場が動き始めたよ。星を集めながらラインを伸ばそう🌙"],
       lastSavedAt: now,
@@ -109,10 +140,34 @@ const NemiiFactory = (() => {
       state.upgrades[key] = clampInt(state.upgrades[key], 0, UPGRADES[key].max);
     }
     state.goalsClaimed = Array.isArray(raw.goalsClaimed) ? raw.goalsClaimed.filter((id) => GOALS.some((g) => g.id === id)) : [];
+    state.achievementsUnlocked = Array.isArray(raw.achievementsUnlocked)
+      ? raw.achievementsUnlocked.filter((id) => ACHIEVEMENTS.some((a) => a.id === id))
+      : [];
+    const rawStats = raw.stats || {};
+    const rawLifetime = rawStats.lifetime || {};
+    const shipped = { ...base.stats.shipped, ...(rawStats.shipped || {}) };
+    for (const kind of Object.keys(ITEMS)) shipped[kind] = Math.max(0, Math.floor(finiteOr(shipped[kind], 0)));
+    // 旧セーブには累計出荷がないため、現在の出荷数を累計の初期値として引き継ぐ。
+    const lifetimeShipped = { ...shipped, ...(rawLifetime.shipped || {}) };
+    for (const kind of Object.keys(ITEMS)) {
+      lifetimeShipped[kind] = Math.max(shipped[kind], Math.floor(finiteOr(lifetimeShipped[kind], shipped[kind])));
+    }
     state.stats = {
       ...base.stats,
-      ...(raw.stats || {}),
-      shipped: { ...base.stats.shipped, ...((raw.stats && raw.stats.shipped) || {}) },
+      ...rawStats,
+      clicks: Math.max(0, Math.floor(finiteOr(rawStats.clicks, 0))),
+      placed: Math.max(0, Math.floor(finiteOr(rawStats.placed, 0))),
+      shipped,
+      earnedRun: Math.max(0, finiteOr(rawStats.earnedRun, 0)),
+      earnedTotal: Math.max(0, finiteOr(rawStats.earnedTotal, 0)),
+      prestiges: Math.max(0, Math.floor(finiteOr(rawStats.prestiges, 0))),
+      lifetime: {
+        shipped: lifetimeShipped,
+        upgradesBought: Math.max(
+          totalUpgradeLevels(state),
+          Math.floor(finiteOr(rawLifetime.upgradesBought, totalUpgradeLevels(state)))
+        ),
+      },
     };
     state.log = Array.isArray(raw.log) ? raw.log.slice(-30).map(String) : base.log;
     state.lastSavedAt = finiteOr(raw.lastSavedAt, now);
@@ -122,15 +177,20 @@ const NemiiFactory = (() => {
     } else {
       state.grid = raw.grid.map((cell) => {
         if (!cell || !BUILDINGS[cell.type]) return emptyCell();
+        const item = ITEMS[cell.item] ? cell.item : null;
+        const maxCount = cell.type === "dreamweaver" && item === "gear" ? 2 : 1;
         return {
           type: cell.type,
           dir: clampInt(cell.dir, 0, 3),
-          item: ITEMS[cell.item] ? cell.item : null,
+          item,
+          count: item ? clampInt(cell.count, 1, maxCount) : 0,
           timer: Math.max(0, finiteOr(cell.timer, 0)),
           phase: ["idle", "processing", "done"].includes(cell.phase) ? cell.phase : "idle",
         };
       });
     }
+    // 旧セーブの数値から実績を遡って解除する。
+    checkAchievements(state, { summaryLog: true });
     return state;
   }
 
@@ -151,8 +211,20 @@ const NemiiFactory = (() => {
     return 1 + state.shards * 0.15;
   }
 
+  function achievementMultiplier(state) {
+    return 1 + (state.achievementsUnlocked ? state.achievementsUnlocked.length : 0) * 0.02;
+  }
+
+  function totalLifetimeShipped(state) {
+    return Object.values(state.stats.lifetime.shipped).reduce((sum, n) => sum + n, 0);
+  }
+
+  function totalBuildings(state) {
+    return state.grid.filter((cell) => cell.type).length;
+  }
+
   function speedMultiplier(state, kind) {
-    return (1 + state.upgrades[kind] * 0.25) * prestigeMultiplier(state);
+    return (1 + state.upgrades[kind] * 0.25) * prestigeMultiplier(state) * achievementMultiplier(state);
   }
 
   function buildingCount(state, type) {
@@ -163,7 +235,7 @@ const NemiiFactory = (() => {
     const def = BUILDINGS[type];
     if (!def) return Infinity;
     const count = buildingCount(state, type);
-    const initialCounts = { miner: 1, belt: 3, furnace: 1, assembler: 1, shipper: 1 };
+    const initialCounts = { miner: 1, belt: 3, furnace: 1, assembler: 1, dreamweaver: 0, shipper: 1 };
     // 初期設備ぶんを差し引いて、最初の増設を買いやすくする。
     const exponent = Math.max(0, count - (initialCounts[type] || 0));
     return Math.ceil(def.baseCost * Math.pow(1.35, exponent));
@@ -198,7 +270,7 @@ const NemiiFactory = (() => {
     const amount = clickValue(state);
     state.stats.clicks += 1;
     earn(state, amount);
-    checkGoals(state);
+    checkProgress(state);
     return amount;
   }
 
@@ -211,11 +283,12 @@ const NemiiFactory = (() => {
     cell.type = type;
     cell.dir = clampInt(dir, 0, 3);
     cell.item = null;
+    cell.count = 0;
     cell.timer = 0;
     cell.phase = "idle";
     state.stats.placed += 1;
     addLog(state, `${BUILDINGS[type].name}を置いたよ（-${cost}）`);
-    checkGoals(state);
+    checkProgress(state);
     return { ok: true, cost };
   }
 
@@ -243,8 +316,9 @@ const NemiiFactory = (() => {
     if (state.nemi < cost) return { ok: false, reason: `ねみい度が ${Math.ceil(cost - state.nemi)} 足りないよ` };
     state.nemi -= cost;
     state.upgrades[key] += 1;
+    state.stats.lifetime.upgradesBought += 1;
     addLog(state, `${UPGRADES[key].name}を Lv.${state.upgrades[key]} にしたよ`);
-    checkGoals(state);
+    checkProgress(state);
     return { ok: true, cost, level: state.upgrades[key] };
   }
 
@@ -261,8 +335,47 @@ const NemiiFactory = (() => {
     return newly;
   }
 
+  function checkAchievements(state, options = {}) {
+    if (!Array.isArray(state.achievementsUnlocked)) state.achievementsUnlocked = [];
+    const newly = [];
+    for (const achievement of ACHIEVEMENTS) {
+      if (!state.achievementsUnlocked.includes(achievement.id) && achievement.metric(state) >= achievement.target) {
+        state.achievementsUnlocked.push(achievement.id);
+        newly.push(achievement);
+        if (!options.summaryLog) {
+          addLog(state, `実績解除「${achievement.name}」生産 +2%🏆`);
+        }
+      }
+    }
+    if (options.summaryLog && newly.length) {
+      addLog(state, `実績を${newly.length}件解除したよ。生産ボーナス +${state.achievementsUnlocked.length * 2}%🏆`);
+    }
+    return newly;
+  }
+
+  function achievementProgress(state, achievement) {
+    const current = Math.max(0, achievement.metric(state));
+    return {
+      current,
+      target: achievement.target,
+      ratio: Math.min(1, current / achievement.target),
+      unlocked: state.achievementsUnlocked.includes(achievement.id),
+    };
+  }
+
+  function checkProgress(state) {
+    const goals = checkGoals(state);
+    const achievements = checkAchievements(state);
+    return { goals, achievements };
+  }
+
   function canAccept(cell, kind) {
-    if (!cell || !cell.type || cell.item) return false;
+    if (!cell || !cell.type) return false;
+    if (cell.type === "dreamweaver") {
+      return kind === "gear" && cell.phase !== "processing" && cell.phase !== "done" &&
+        (!cell.item || (cell.item === "gear" && (cell.count || 1) < 2));
+    }
+    if (cell.item) return false;
     if (cell.type === "belt" || cell.type === "shipper") return true;
     if (cell.type === "furnace") return kind === "dust";
     if (cell.type === "assembler") return kind === "ingot";
@@ -280,6 +393,7 @@ const NemiiFactory = (() => {
       belt: 0.75 / speedMultiplier(state, "belt"),
       furnace: 4.0 / speedMultiplier(state, "process"),
       assembler: 7.0 / speedMultiplier(state, "process"),
+      dreamweaver: 12.0 / speedMultiplier(state, "process"),
       shipper: 0.4 / speedMultiplier(state, "belt"),
     };
   }
@@ -292,7 +406,7 @@ const NemiiFactory = (() => {
       tickStep(state, step);
       remaining -= step;
     }
-    checkGoals(state);
+    checkProgress(state);
     return state;
   }
 
@@ -321,6 +435,7 @@ const NemiiFactory = (() => {
         }
 
         if (!cell.item) {
+          cell.count = 0;
           cell.timer = 0;
           cell.phase = "idle";
           continue;
@@ -333,14 +448,21 @@ const NemiiFactory = (() => {
             if (canAccept(target, cell.item)) moves.push({ from: cell, to: target, kind: cell.item });
             else cell.timer = d.belt;
           }
-        } else if (cell.type === "furnace" || cell.type === "assembler") {
-          const input = cell.type === "furnace" ? "dust" : "ingot";
-          const output = cell.type === "furnace" ? "ingot" : "gear";
-          if (cell.item === input && cell.phase !== "done") {
+        } else if (cell.type === "furnace" || cell.type === "assembler" || cell.type === "dreamweaver") {
+          const recipes = {
+            furnace: { input: "dust", output: "ingot", count: 1 },
+            assembler: { input: "ingot", output: "gear", count: 1 },
+            dreamweaver: { input: "gear", output: "circuit", count: 2 },
+          };
+          const recipe = recipes[cell.type];
+          const input = recipe.input;
+          const output = recipe.output;
+          if (cell.item === input && (cell.count || 1) >= recipe.count && cell.phase !== "done") {
             cell.phase = "processing";
             cell.timer += dt;
             if (cell.timer >= d[cell.type]) {
               cell.item = output;
+              cell.count = 1;
               cell.phase = "done";
               cell.timer = 0;
             }
@@ -364,12 +486,19 @@ const NemiiFactory = (() => {
       claimedTargets.add(move.to);
       if (move.from) {
         move.from.item = null;
+        move.from.count = 0;
         move.from.timer = 0;
         move.from.phase = "idle";
       }
-      move.to.item = move.kind;
+      if (move.to.type === "dreamweaver" && move.to.item === "gear" && move.kind === "gear") {
+        move.to.count = Math.min(2, (move.to.count || 1) + 1);
+      } else {
+        move.to.item = move.kind;
+        move.to.count = 1;
+      }
       move.to.timer = 0;
-      move.to.phase = move.to.type === "furnace" || move.to.type === "assembler" ? "processing" : "idle";
+      move.to.phase = (move.to.type === "furnace" || move.to.type === "assembler" ||
+        (move.to.type === "dreamweaver" && move.to.count >= 2)) ? "processing" : "idle";
     }
 
     for (const cell of shipments) {
@@ -377,8 +506,10 @@ const NemiiFactory = (() => {
       const kind = cell.item;
       const amount = itemValue(state, kind);
       state.stats.shipped[kind] += 1;
+      state.stats.lifetime.shipped[kind] += 1;
       earn(state, amount);
       cell.item = null;
+      cell.count = 0;
       cell.timer = 0;
       cell.phase = "idle";
     }
@@ -396,15 +527,22 @@ const NemiiFactory = (() => {
       earnedTotal: state.stats.earnedTotal,
       prestiges: state.stats.prestiges + 1,
       goalsClaimed: state.goalsClaimed.filter((id) => id === "prestige1"),
+      achievementsUnlocked: [...state.achievementsUnlocked],
+      lifetime: {
+        shipped: { ...state.stats.lifetime.shipped },
+        upgradesBought: state.stats.lifetime.upgradesBought,
+      },
     };
     const fresh = createState(now);
     fresh.shards = kept.shards;
     fresh.stats.earnedTotal = kept.earnedTotal;
     fresh.stats.prestiges = kept.prestiges;
     fresh.goalsClaimed = kept.goalsClaimed;
+    fresh.achievementsUnlocked = kept.achievementsUnlocked;
+    fresh.stats.lifetime = kept.lifetime;
     fresh.log = [`転生したよ。夢のかけら +${gain}、永久倍率 ×${prestigeMultiplier(fresh).toFixed(2)}🌙`];
     Object.assign(state, fresh);
-    checkGoals(state);
+    checkProgress(state);
     return { ok: true, gain, multiplier: prestigeMultiplier(state) };
   }
 
@@ -421,6 +559,7 @@ const NemiiFactory = (() => {
         dust: state.stats.shipped.dust - beforeShipped.dust,
         ingot: state.stats.shipped.ingot - beforeShipped.ingot,
         gear: state.stats.shipped.gear - beforeShipped.gear,
+        circuit: state.stats.shipped.circuit - beforeShipped.circuit,
       },
     };
   }
@@ -447,6 +586,7 @@ const NemiiFactory = (() => {
     ITEMS,
     UPGRADES,
     GOALS,
+    ACHIEVEMENTS,
     createState,
     normalizeState,
     buildingCost,
@@ -454,6 +594,8 @@ const NemiiFactory = (() => {
     clickValue,
     itemValue,
     prestigeMultiplier,
+    achievementMultiplier,
+    achievementProgress,
     prestigeGain,
     collectStar,
     placeBuilding,
@@ -466,6 +608,7 @@ const NemiiFactory = (() => {
     serialize,
     deserialize,
     checkGoals,
+    checkAchievements,
   };
 })();
 
@@ -489,6 +632,7 @@ if (typeof document !== "undefined") {
   const toolsEl = $("#tools");
   const upgradesEl = $("#upgrades");
   const goalsEl = $("#goals");
+  const achievementsEl = $("#achievements");
   const logEl = $("#log");
 
   function format(n) {
@@ -532,7 +676,8 @@ if (typeof document !== "undefined") {
         const hours = Math.floor(result.seconds / 3600);
         const minutes = Math.floor((result.seconds % 3600) / 60);
         const timeText = hours ? `${hours}時間${minutes}分` : `${minutes}分`;
-        const message = `おかえり、ねみ🌙 ${timeText}の間にねみい度 +${format(result.earned)}、月の歯車 ${result.shipped.gear}個出荷したよ${result.capped ? "（オフライン進行は最大8時間）" : ""}`;
+        const circuitText = result.shipped.circuit ? `、夢の回路 ${result.shipped.circuit}個` : "";
+        const message = `おかえり、ねみ🌙 ${timeText}の間にねみい度 +${format(result.earned)}、月の歯車 ${result.shipped.gear}個${circuitText}出荷したよ${result.capped ? "（オフライン進行は最大8時間）" : ""}`;
         state.log.push(message);
         state.log = state.log.slice(-30);
         showToast(message);
@@ -634,7 +779,9 @@ if (typeof document !== "undefined") {
       arrow.textContent = cell.type && cell.type !== "shipper" ? "→" : "";
       arrow.style.transform = `rotate(${cell.dir * 90}deg)`;
       const item = el.querySelector(".item");
-      item.textContent = cell.item ? G.ITEMS[cell.item].icon : "";
+      item.textContent = cell.item
+        ? `${G.ITEMS[cell.item].icon}${cell.type === "dreamweaver" && cell.item === "gear" ? `×${cell.count || 1}` : ""}`
+        : "";
       item.className = `item${cell.item ? ` item-${cell.item}` : ""}${cell.phase === "processing" ? " processing" : ""}`;
     }
   }
@@ -673,12 +820,33 @@ if (typeof document !== "undefined") {
     }
   }
 
+  function renderAchievements() {
+    const unlocked = state.achievementsUnlocked.length;
+    $("#achievement-summary").textContent =
+      `${unlocked} / ${G.ACHIEVEMENTS.length} 解除・生産ボーナス +${unlocked * 2}%`;
+    achievementsEl.innerHTML = "";
+    for (const achievement of G.ACHIEVEMENTS) {
+      const progress = G.achievementProgress(state, achievement);
+      const li = document.createElement("li");
+      li.className = `achievement${progress.unlocked ? " unlocked" : ""}`;
+      li.innerHTML = `
+        <div class="achievement-head">
+          <strong>${progress.unlocked ? "🏆" : "⬜"} ${achievement.name}</strong>
+          <span>${format(progress.current)} / ${format(progress.target)}</span>
+        </div>
+        <small>${achievement.description}・生産 +2%</small>
+        <div class="progress" aria-hidden="true"><span style="width:${Math.round(progress.ratio * 100)}%"></span></div>`;
+      achievementsEl.appendChild(li);
+    }
+  }
+
   function render(full = true) {
     $("#nemi").textContent = format(state.nemi);
     $("#shards").textContent = format(state.shards);
     $("#multiplier").textContent = `×${G.prestigeMultiplier(state).toFixed(2)}`;
     $("#click-value").textContent = `+${format(G.clickValue(state))}`;
     $("#shipped-gear").textContent = format(state.stats.shipped.gear);
+    $("#shipped-circuit").textContent = format(state.stats.shipped.circuit);
     $("#earned-run").textContent = format(state.stats.earnedRun);
     const gain = G.prestigeGain(state);
     $("#prestige-gain").textContent = gain;
@@ -691,6 +859,7 @@ if (typeof document !== "undefined") {
     if (full) {
       renderUpgrades();
       renderGoals();
+      renderAchievements();
       lastPanelRender = Date.now();
     }
     logEl.innerHTML = state.log.slice(-8).reverse().map((line) => `<li>${escapeHtml(line)}</li>`).join("");
