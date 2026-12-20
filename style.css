@@ -500,6 +500,20 @@ footer p,
   white-space: nowrap;
 }
 
+.special-badge {
+  display: inline-block;
+  font-style: normal;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.4;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: #2a0a24;
+  background: linear-gradient(90deg, var(--accent), #ff9de2);
+  vertical-align: 0.12em;
+  white-space: nowrap;
+}
+
 .achievement small {
   display: block;
   color: var(--muted);

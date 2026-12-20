@@ -93,6 +93,28 @@ const NemiiFactory = (() => {
     { id: "clicks2000", name: "星集め名人", description: "星を累計2,000回集める", target: 2000, metric: (s) => s.stats.lifetime.clicks },
     { id: "upgrades75", name: "強化の探求者", description: "アップグレードを累計75回買う", target: 75, metric: (s) => s.stats.lifetime.upgradesBought },
     { id: "buildings32", name: "超ぎっしり工場", description: "設備を同時に32台置く", target: 32, metric: (s) => totalBuildings(s) },
+    // ここから特殊実績20件（配置・接続・行動系）
+    { id: "sp-buildings-32", name: "工場びっしり", description: "設備を同時に32台置く", target: 32, special: true, metric: (s) => totalBuildings(s) },
+    { id: "sp-buildings-40", name: "隙間なし工場", description: "設備を同時に40台置く", target: 40, special: true, metric: (s) => totalBuildings(s) },
+    { id: "sp-belts-15", name: "ベルトの川", description: "ベルトを同時に15台置く", target: 15, special: true, metric: (s) => buildingCount(s, "belt") },
+    { id: "sp-belts-25", name: "ベルトの海", description: "ベルトを同時に25台置く", target: 25, special: true, metric: (s) => buildingCount(s, "belt") },
+    { id: "sp-miners-6", name: "全鉱脈制覇", description: "採掘機を同時に6台置く", target: 6, special: true, metric: (s) => buildingCount(s, "miner") },
+    { id: "sp-weavers-2", name: "夢の二重奏", description: "夢織り機を同時に2台置く", target: 2, special: true, metric: (s) => buildingCount(s, "dreamweaver") },
+    { id: "sp-chests-3", name: "出荷三連星", description: "出荷ポストを同時に3台置く", target: 3, special: true, metric: (s) => buildingCount(s, "shipper") },
+    { id: "sp-circuit-line", name: "夢の回路ライン完成", description: "採掘機→炉→組み立て機→夢織り機→出荷ポストを接続する", target: 1, special: true, metric: (s) => circuitLineCount(s) },
+    { id: "sp-circuit-lines-2", name: "夢の二重ライン", description: "夢の回路ラインを2本完成させる", target: 2, special: true, metric: (s) => circuitLineCount(s) },
+    { id: "sp-recovery", name: "詰まりからの復活", description: "出荷が止まった状態から出荷を再開する", target: 1, special: true, metric: (s) => s.stats.lifetime.recoveries },
+    // アプリ版のモコ自動プレイ枠は、単体版では起動・オフライン進行に読み替え
+    { id: "sp-sessions-10", name: "工場長、出勤", description: "ゲームを10回開く", target: 10, special: true, metric: (s) => s.stats.lifetime.sessions },
+    { id: "sp-sessions-50", name: "常連工場長", description: "ゲームを50回開く", target: 50, special: true, metric: (s) => s.stats.lifetime.sessions },
+    { id: "sp-offline-1", name: "留守番工場", description: "オフライン進行を1回受ける", target: 1, special: true, metric: (s) => s.stats.lifetime.offlineCount },
+    { id: "sp-offline-10", name: "留守中も大忙し", description: "オフライン進行を10回受ける", target: 10, special: true, metric: (s) => s.stats.lifetime.offlineCount },
+    { id: "sp-click-burst-15", name: "星集め連打", description: "10秒以内に星を15回集める", target: 15, special: true, metric: (s) => s.stats.lifetime.bestClickBurst },
+    { id: "sp-click-burst-30", name: "星集め乱打", description: "10秒以内に星を30回集める", target: 30, special: true, metric: (s) => s.stats.lifetime.bestClickBurst },
+    { id: "sp-prestige-gain-25", name: "夢の大収穫", description: "一度の転生で夢のかけらを25個得る", target: 25, special: true, metric: (s) => s.stats.lifetime.maxPrestigeGain },
+    { id: "sp-prestige-gain-100", name: "夢の爆発", description: "一度の転生で夢のかけらを100個得る", target: 100, special: true, metric: (s) => s.stats.lifetime.maxPrestigeGain },
+    { id: "sp-fast-prestige", name: "スピード転生", description: "周回開始から2時間以内に転生する", target: 1, special: true, metric: (s) => s.stats.lifetime.fastPrestiges },
+    { id: "sp-night-owl", name: "夜更かし工場長", description: "深夜0〜5時にゲームを開く", target: 1, special: true, metric: (s) => s.stats.lifetime.nightOpens },
   ];
 
   function emptyCell() {
@@ -135,8 +157,19 @@ const NemiiFactory = (() => {
           upgradesBought: 0,
           clicks: 0,
           placed: 0,
+          recoveries: 0,
+          sessions: 0,
+          offlineCount: 0,
+          bestClickBurst: 0,
+          maxPrestigeGain: 0,
+          fastPrestiges: 0,
+          nightOpens: 0,
         },
       },
+      jamPending: false,
+      noShipmentSeconds: 0,
+      clickTimes: [],
+      runStartedAt: now,
       log: ["工場が動き始めたよ。星を集めながらラインを伸ばそう🌙"],
       lastSavedAt: now,
     };
@@ -199,8 +232,22 @@ const NemiiFactory = (() => {
           Math.max(0, Math.floor(finiteOr(rawStats.placed, 0))),
           Math.floor(finiteOr(rawLifetime.placed, 0))
         ),
+        recoveries: Math.max(0, Math.floor(finiteOr(rawLifetime.recoveries, 0))),
+        sessions: Math.max(0, Math.floor(finiteOr(rawLifetime.sessions, 0))),
+        offlineCount: Math.max(0, Math.floor(finiteOr(rawLifetime.offlineCount, 0))),
+        bestClickBurst: Math.max(0, Math.floor(finiteOr(rawLifetime.bestClickBurst, 0))),
+        maxPrestigeGain: Math.max(0, Math.floor(finiteOr(rawLifetime.maxPrestigeGain, 0))),
+        fastPrestiges: Math.max(0, Math.floor(finiteOr(rawLifetime.fastPrestiges, 0))),
+        nightOpens: Math.max(0, Math.floor(finiteOr(rawLifetime.nightOpens, 0))),
       },
     };
+    state.jamPending = raw.jamPending === true;
+    state.noShipmentSeconds = Math.max(0, finiteOr(raw.noShipmentSeconds, 0));
+    state.clickTimes = Array.isArray(raw.clickTimes)
+      ? raw.clickTimes.map(Number).filter(Number.isFinite).slice(-60)
+      : [];
+    // 旧セーブには周回開始時刻がないため、読み込み時刻を起点にする（遡及解除はしない）。
+    state.runStartedAt = finiteOr(raw.runStartedAt, now);
     state.log = Array.isArray(raw.log) ? raw.log.slice(-30).map(String) : base.log;
     state.lastSavedAt = finiteOr(raw.lastSavedAt, now);
 
@@ -269,6 +316,59 @@ const NemiiFactory = (() => {
     return hasProduction && buildingCount(state, "shipper") === 0;
   }
 
+  // 出力方向をたどって targetIndex のマスへ届くか（途中はベルトのみ通過可）。
+  function reachesCell(state, startIndex, targetIndex) {
+    const visited = new Set();
+    let index = startIndex;
+    while (index !== targetIndex) {
+      if (visited.has(index)) return false;
+      visited.add(index);
+      const cell = state.grid[index];
+      if (!cell || !cell.type || cell.type === "shipper") return false;
+      const x = index % WIDTH;
+      const y = Math.floor(index / WIDTH);
+      const d = DIRS[cell.dir];
+      const nx = x + d.x;
+      const ny = y + d.y;
+      if (nx < 0 || nx >= WIDTH || ny < 0 || ny >= HEIGHT) return false;
+      index = ny * WIDTH + nx;
+      if (index !== targetIndex && state.grid[index].type !== "belt") return false;
+    }
+    return true;
+  }
+
+  function reachesType(state, startIndex, type) {
+    return state.grid.some((cell, index) => cell.type === type && reachesCell(state, startIndex, index));
+  }
+
+  // 採掘機→炉→組み立て機→夢織り機→出荷ポストが接続された夢織り機の数。
+  function circuitLineCount(state) {
+    let lines = 0;
+    state.grid.forEach((cell, weaverIndex) => {
+      if (cell.type !== "dreamweaver") return;
+      if (!reachesType(state, weaverIndex, "shipper")) return;
+      const assemblers = state.grid
+        .map((c, i) => (c.type === "assembler" && reachesCell(state, i, weaverIndex) ? i : -1))
+        .filter((i) => i >= 0);
+      const complete = assemblers.some((assemblerIndex) =>
+        state.grid.some((c, furnaceIndex) =>
+          c.type === "furnace" && reachesCell(state, furnaceIndex, assemblerIndex) &&
+          state.grid.some((m, minerIndex) => m.type === "miner" && reachesCell(state, minerIndex, furnaceIndex))
+        )
+      );
+      if (complete) lines += 1;
+    });
+    return lines;
+  }
+
+  function recordOpen(state, now = Date.now()) {
+    state.stats.lifetime.sessions += 1;
+    const hour = new Date(now).getHours();
+    if (hour >= 0 && hour < 5) state.stats.lifetime.nightOpens += 1;
+    checkProgress(state);
+    return state.stats.lifetime.sessions;
+  }
+
   function buildingCost(state, type) {
     const def = BUILDINGS[type];
     if (!def) return Infinity;
@@ -304,10 +404,17 @@ const NemiiFactory = (() => {
     state.stats.earnedTotal += amount;
   }
 
-  function collectStar(state) {
+  function collectStar(state, now = Date.now()) {
     const amount = clickValue(state);
     state.stats.clicks += 1;
     state.stats.lifetime.clicks += 1;
+    if (!Array.isArray(state.clickTimes)) state.clickTimes = [];
+    state.clickTimes = state.clickTimes.filter((t) => now - t < 10000);
+    state.clickTimes.push(now);
+    state.stats.lifetime.bestClickBurst = Math.max(
+      state.stats.lifetime.bestClickBurst || 0,
+      state.clickTimes.length
+    );
     earn(state, amount);
     checkProgress(state);
     return amount;
@@ -440,11 +547,24 @@ const NemiiFactory = (() => {
 
   function tick(state, dtSeconds) {
     let remaining = Math.max(0, finiteOr(dtSeconds, 0));
+    const seconds = remaining;
+    let shippedCount = 0;
     // 大きな経過時間でもアイテムが1ステップで何マスも進まないよう分割する。
     while (remaining > 0) {
       const step = Math.min(remaining, remaining > 60 ? 1 : 0.25);
-      tickStep(state, step);
+      shippedCount += tickStep(state, step);
       remaining -= step;
+    }
+    // 詰まり検知: 出荷ポストなし、または生産設備があるのに60秒出荷なし。
+    const hasProduction = ["miner", "furnace", "assembler", "dreamweaver"]
+      .some((type) => buildingCount(state, type) > 0);
+    if (shippedCount > 0) {
+      state.noShipmentSeconds = 0;
+    } else if (hasProduction && seconds > 0) {
+      state.noShipmentSeconds = (state.noShipmentSeconds || 0) + seconds;
+      if (needsShipperWarning(state) || state.noShipmentSeconds >= 60) {
+        state.jamPending = true;
+      }
     }
     checkProgress(state);
     return state;
@@ -541,6 +661,7 @@ const NemiiFactory = (() => {
         (move.to.type === "dreamweaver" && move.to.count >= 2)) ? "processing" : "idle";
     }
 
+    let shippedCount = 0;
     for (const cell of shipments) {
       if (!cell.item) continue;
       const kind = cell.item;
@@ -548,11 +669,20 @@ const NemiiFactory = (() => {
       state.stats.shipped[kind] += 1;
       state.stats.lifetime.shipped[kind] += 1;
       earn(state, amount);
+      shippedCount += 1;
+      if (state.jamPending) {
+        // 詰まり状態から出荷が再開した。
+        state.jamPending = false;
+        state.noShipmentSeconds = 0;
+        state.stats.lifetime.recoveries += 1;
+        addLog(state, "出荷が再開したよ。詰まりから復活！🏭");
+      }
       cell.item = null;
       cell.count = 0;
       cell.timer = 0;
       cell.phase = "idle";
     }
+    return shippedCount;
   }
 
   function prestigeGain(state) {
@@ -573,6 +703,14 @@ const NemiiFactory = (() => {
         upgradesBought: state.stats.lifetime.upgradesBought,
         clicks: state.stats.lifetime.clicks,
         placed: state.stats.lifetime.placed,
+        recoveries: state.stats.lifetime.recoveries,
+        sessions: state.stats.lifetime.sessions,
+        offlineCount: state.stats.lifetime.offlineCount,
+        bestClickBurst: state.stats.lifetime.bestClickBurst,
+        maxPrestigeGain: Math.max(state.stats.lifetime.maxPrestigeGain || 0, gain),
+        fastPrestiges: (state.stats.lifetime.fastPrestiges || 0) +
+          (now - (Number.isFinite(state.runStartedAt) ? state.runStartedAt : now) <= 2 * 60 * 60 * 1000 ? 1 : 0),
+        nightOpens: state.stats.lifetime.nightOpens,
       },
     };
     const fresh = createState(now);
@@ -593,6 +731,10 @@ const NemiiFactory = (() => {
     const beforeEarned = state.stats.earnedTotal;
     const beforeShipped = { ...state.stats.shipped };
     tick(state, seconds);
+    if (seconds >= 60) {
+      state.stats.lifetime.offlineCount += 1;
+      checkAchievements(state);
+    }
     return {
       seconds,
       capped: elapsedSeconds > MAX_OFFLINE_SECONDS,
@@ -639,6 +781,8 @@ const NemiiFactory = (() => {
     achievementMultiplier,
     achievementProgress,
     needsShipperWarning,
+    circuitLineCount,
+    recordOpen,
     prestigeGain,
     collectStar,
     placeBuilding,
@@ -712,6 +856,7 @@ if (typeof document !== "undefined") {
       loaded = null;
     }
     state = loaded || G.createState();
+    G.recordOpen(state);
     if (loaded) {
       const elapsed = (Date.now() - state.lastSavedAt) / 1000;
       if (elapsed >= 60) {
@@ -874,7 +1019,7 @@ if (typeof document !== "undefined") {
       li.className = `achievement${progress.unlocked ? " unlocked" : ""}`;
       li.innerHTML = `
         <div class="achievement-head">
-          <strong>${progress.unlocked ? "🏆" : "⬜"} ${achievement.name}</strong>
+          <strong>${progress.unlocked ? "🏆" : "⬜"} ${achievement.name}${achievement.special ? ' <em class="special-badge">特殊</em>' : ""}</strong>
           <span>${format(progress.current)} / ${format(progress.target)}</span>
         </div>
         <small>${achievement.description}・生産 +2%</small>
