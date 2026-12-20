@@ -62,7 +62,7 @@ const NemiiFactory = (() => {
     { id: "upgrade1", name: "アップグレードを1つ買う", reward: 40, check: (s) => totalUpgradeLevels(s) >= 1 },
     { id: "gear10", name: "月の歯車を10個出荷する", reward: 100, check: (s) => s.stats.shipped.gear >= 10 },
     { id: "earn1000", name: "この周回でねみい度を1,000稼ぐ", reward: 200, check: (s) => s.stats.earnedRun >= 1000 },
-    { id: "prestige1", name: "転生する", reward: 100, check: (s) => s.stats.prestiges >= 1 },
+    { id: "prestige1", name: "転生する", reward: 100, check: (s) => (s.stats.totalPrestiges ?? s.stats.prestiges ?? 0) >= 1 },
     { id: "coreforge1", name: "星核炉を設置する", reward: 2000, check: (s) => buildingCount(s, "coreforge") >= 1 },
     { id: "coreShip1", name: "星核を出荷する", reward: 5000, check: (s) => s.stats.shipped.core >= 1 },
   ];
@@ -81,9 +81,9 @@ const NemiiFactory = (() => {
     { id: "earn10000", name: "ねみい度10,000", description: "累計ねみい度10,000を稼ぐ", target: 10000, metric: (s) => s.stats.earnedTotal },
     { id: "earn100000", name: "ねみい度100,000", description: "累計ねみい度100,000を稼ぐ", target: 100000, metric: (s) => s.stats.earnedTotal },
     { id: "earn1000000", name: "ねみい度1,000,000", description: "累計ねみい度1,000,000を稼ぐ", target: 1000000, metric: (s) => s.stats.earnedTotal },
-    { id: "prestige1", name: "はじめての転生", description: "1回転生する", target: 1, metric: (s) => s.stats.prestiges },
-    { id: "prestige3", name: "夢のかけら集め", description: "3回転生する", target: 3, metric: (s) => s.stats.prestiges },
-    { id: "prestige5", name: "転生の常連", description: "5回転生する", target: 5, metric: (s) => s.stats.prestiges },
+    { id: "prestige1", name: "はじめての転生", description: "1回転生する", target: 1, metric: (s) => s.stats.totalPrestiges ?? s.stats.prestiges ?? 0 },
+    { id: "prestige3", name: "夢のかけら集め", description: "3回転生する", target: 3, metric: (s) => s.stats.totalPrestiges ?? s.stats.prestiges ?? 0 },
+    { id: "prestige5", name: "転生の常連", description: "5回転生する", target: 5, metric: (s) => s.stats.totalPrestiges ?? s.stats.prestiges ?? 0 },
     { id: "buildings12", name: "工場拡張中", description: "設備を同時に12台置く", target: 12, metric: (s) => totalBuildings(s) },
     { id: "buildings20", name: "ぎっしり工場", description: "設備を同時に20台置く", target: 20, metric: (s) => totalBuildings(s) },
     { id: "upgrades10", name: "強化はじめ", description: "アップグレードを累計10回買う", target: 10, metric: (s) => s.stats.lifetime.upgradesBought },
@@ -96,13 +96,13 @@ const NemiiFactory = (() => {
     { id: "earn10000000", name: "ねみい度1,000万", description: "累計ねみい度10,000,000を稼ぐ", target: 10000000, metric: (s) => s.stats.earnedTotal },
     { id: "earn100000000", name: "ねみい度1億", description: "累計ねみい度100,000,000を稼ぐ", target: 100000000, metric: (s) => s.stats.earnedTotal },
     { id: "earn1000000000", name: "ねみい度10億", description: "累計ねみい度1,000,000,000を稼ぐ", target: 1000000000, metric: (s) => s.stats.earnedTotal },
-    { id: "prestige10", name: "転生の達人", description: "10回転生する", target: 10, metric: (s) => s.stats.prestiges },
-    { id: "prestige20", name: "夢渡りの長老", description: "20回転生する", target: 20, metric: (s) => s.stats.prestiges },
-    { id: "shards25", name: "夢のかけら25", description: "夢のかけらを25個持つ", target: 25, metric: (s) => s.shards },
-    { id: "shards50", name: "夢のかけら50", description: "夢のかけらを50個持つ", target: 50, metric: (s) => s.shards },
-    { id: "shards100", name: "夢のかけら100", description: "夢のかけらを100個持つ", target: 100, metric: (s) => s.shards },
-    { id: "shards250", name: "夢のかけら250", description: "夢のかけらを250個持つ", target: 250, metric: (s) => s.shards },
-    { id: "shards500", name: "夢のかけら500", description: "夢のかけらを500個持つ", target: 500, metric: (s) => s.shards },
+    { id: "prestige10", name: "転生の達人", description: "10回転生する", target: 10, metric: (s) => s.stats.totalPrestiges ?? s.stats.prestiges ?? 0 },
+    { id: "prestige20", name: "夢渡りの長老", description: "20回転生する", target: 20, metric: (s) => s.stats.totalPrestiges ?? s.stats.prestiges ?? 0 },
+    { id: "shards25", name: "夢のかけら25", description: "夢のかけらを25個持つ", target: 25, metric: (s) => s.stats.maxShards ?? s.shards ?? 0 },
+    { id: "shards50", name: "夢のかけら50", description: "夢のかけらを50個持つ", target: 50, metric: (s) => s.stats.maxShards ?? s.shards ?? 0 },
+    { id: "shards100", name: "夢のかけら100", description: "夢のかけらを100個持つ", target: 100, metric: (s) => s.stats.maxShards ?? s.shards ?? 0 },
+    { id: "shards250", name: "夢のかけら250", description: "夢のかけらを250個持つ", target: 250, metric: (s) => s.stats.maxShards ?? s.shards ?? 0 },
+    { id: "shards500", name: "夢のかけら500", description: "夢のかけらを500個持つ", target: 500, metric: (s) => s.stats.maxShards ?? s.shards ?? 0 },
     { id: "placed100", name: "建設ラッシュ", description: "設備を累計100台置く", target: 100, metric: (s) => s.stats.lifetime.placed },
     { id: "placed300", name: "工場建築家", description: "設備を累計300台置く", target: 300, metric: (s) => s.stats.lifetime.placed },
     { id: "clicks500", name: "星集め職人", description: "星を累計500回集める", target: 500, metric: (s) => s.stats.lifetime.clicks },
@@ -145,11 +145,11 @@ const NemiiFactory = (() => {
     { id: "earned-10t", name: "ねみい度10兆突破", description: "累計ねみい度10兆を稼ぐ", target: 1e13, metric: (s) => s.stats.earnedTotal },
     { id: "earned-100t", name: "ねみい度100兆突破", description: "累計ねみい度100兆を稼ぐ", target: 1e14, metric: (s) => s.stats.earnedTotal },
     { id: "earned-1kei", name: "ねみい度1京突破", description: "累計ねみい度1京を稼ぐ", target: 1e16, metric: (s) => s.stats.earnedTotal },
-    { id: "prestige-30", name: "転生の達人", description: "30回転生する", target: 30, metric: (s) => s.stats.prestiges },
-    { id: "prestige-50", name: "輪廻を超えた工場長", description: "50回転生する", target: 50, metric: (s) => s.stats.prestiges },
-    { id: "shards-10000", name: "夢のかけら1万個", description: "夢のかけらを10,000個持つ", target: 10000, metric: (s) => s.shards },
-    { id: "shards-100000", name: "夢のかけら10万個", description: "夢のかけらを100,000個持つ", target: 100000, metric: (s) => s.shards },
-    { id: "shards-500000", name: "夢のかけら50万個", description: "夢のかけらを500,000個持つ", target: 500000, metric: (s) => s.shards },
+    { id: "prestige-30", name: "転生の達人", description: "30回転生する", target: 30, metric: (s) => s.stats.totalPrestiges ?? s.stats.prestiges ?? 0 },
+    { id: "prestige-50", name: "輪廻を超えた工場長", description: "50回転生する", target: 50, metric: (s) => s.stats.totalPrestiges ?? s.stats.prestiges ?? 0 },
+    { id: "shards-10000", name: "夢のかけら1万個", description: "夢のかけらを10,000個持つ", target: 10000, metric: (s) => s.stats.maxShards ?? s.shards ?? 0 },
+    { id: "shards-100000", name: "夢のかけら10万個", description: "夢のかけらを100,000個持つ", target: 100000, metric: (s) => s.stats.maxShards ?? s.shards ?? 0 },
+    { id: "shards-500000", name: "夢のかけら50万個", description: "夢のかけらを500,000個持つ", target: 500000, metric: (s) => s.stats.maxShards ?? s.shards ?? 0 },
     { id: "upgrades-100", name: "限界突破チューン", description: "アップグレードの合計レベルを100にする", target: 100, metric: (s) => totalUpgradeLevels(s) },
     { id: "clicks-2000", name: "星集めの神", description: "星を累計2,000回集める", target: 2000, metric: (s) => s.stats.lifetime.clicks },
     { id: "sp-core-line", name: "星核ライン完成", description: "採掘機→炉→組み立て機→夢織り機→星核炉→出荷ポストを接続する", target: 1, special: true, metric: (s) => coreLineCount(s) },
@@ -158,6 +158,12 @@ const NemiiFactory = (() => {
     { id: "sp-sessions-100", name: "常連工場長・真", description: "ゲームを100回開く", target: 100, special: true, metric: (s) => s.stats.lifetime.sessions },
     { id: "sp-offline-25", name: "留守中も大忙し・真", description: "オフライン進行を25回受ける", target: 25, special: true, metric: (s) => s.stats.lifetime.offlineCount },
     { id: "sp-buildings-55", name: "大工場", description: "設備を同時に55台置く", target: 55, special: true, metric: (s) => totalBuildings(s) },
+    // インフィニティ（上位転生）で追加した5件
+    { id: "inf-1", name: "初めてのインフィニティ", description: "インフィニティを1回する", target: 1, metric: (s) => s.infinities ?? 0 },
+    { id: "inf-3", name: "インフィニティ常連", description: "インフィニティを3回する", target: 3, metric: (s) => s.infinities ?? 0 },
+    { id: "inf-5", name: "無限の工場長", description: "インフィニティを5回する", target: 5, metric: (s) => s.infinities ?? 0 },
+    { id: "inf-points-10", name: "∞のかけら10個", description: "∞のかけらを10個持つ", target: 10, metric: (s) => s.infinityPoints ?? 0 },
+    { id: "inf-points-25", name: "∞のかけら25個", description: "∞のかけらを25個持つ", target: 25, metric: (s) => s.infinityPoints ?? 0 },
   ];
 
   function emptyCell() {
@@ -185,6 +191,8 @@ const NemiiFactory = (() => {
       version: 1,
       nemi: 10,
       shards: 0,
+      infinities: 0,
+      infinityPoints: 0,
       grid: Array.from({ length: WIDTH * HEIGHT }, emptyCell),
       upgrades: { click: 0, miner: 0, belt: 0, process: 0, value: 0 },
       goalsClaimed: [],
@@ -198,6 +206,9 @@ const NemiiFactory = (() => {
         earnedRun: 0,
         earnedTotal: 0,
         prestiges: 0,
+        totalPrestiges: 0,
+        maxShards: 0,
+        bestInfinityGain: 0,
         lifetime: {
           shipped: { dust: 0, ingot: 0, gear: 0, circuit: 0, core: 0 },
           upgradesBought: 0,
@@ -237,6 +248,8 @@ const NemiiFactory = (() => {
     const state = { ...base, ...raw };
     state.nemi = finiteOr(raw.nemi, base.nemi);
     state.shards = Math.max(0, Math.floor(finiteOr(raw.shards, 0)));
+    state.infinities = Math.max(0, Math.floor(finiteOr(raw.infinities, 0)));
+    state.infinityPoints = Math.max(0, Math.floor(finiteOr(raw.infinityPoints, 0)));
     state.upgrades = { ...base.upgrades, ...(raw.upgrades || {}) };
     for (const key of Object.keys(UPGRADES)) {
       state.upgrades[key] = clampInt(state.upgrades[key], 0, UPGRADES[key].max);
@@ -273,6 +286,13 @@ const NemiiFactory = (() => {
       earnedRun: Math.max(0, finiteOr(rawStats.earnedRun, 0)),
       earnedTotal: Math.max(0, finiteOr(rawStats.earnedTotal, 0)),
       prestiges: Math.max(0, Math.floor(finiteOr(rawStats.prestiges, 0))),
+      // 旧セーブは生涯転生回数=現在の転生回数、かけら最大保有=現在の保有数で補完する。
+      totalPrestiges: Math.max(
+        Math.max(0, Math.floor(finiteOr(rawStats.prestiges, 0))),
+        Math.floor(finiteOr(rawStats.totalPrestiges, rawStats.prestiges))
+      ),
+      maxShards: Math.max(state.shards, Math.floor(finiteOr(rawStats.maxShards, state.shards))),
+      bestInfinityGain: Math.max(0, Math.floor(finiteOr(rawStats.bestInfinityGain, 0))),
       lifetime: {
         shipped: lifetimeShipped,
         upgradesBought: Math.max(
@@ -356,6 +376,25 @@ const NemiiFactory = (() => {
 
   function prestigeMultiplier(state) {
     return 1 + state.shards * 0.15;
+  }
+
+  function infinityMultiplier(state) {
+    return Math.pow(2, state.infinityPoints || 0);
+  }
+
+  function infinityRequirement(state) {
+    return 1e12 * Math.pow(100, state.infinities || 0);
+  }
+
+  function infinityGain(state) {
+    const requirement = infinityRequirement(state);
+    const earned = state.stats.earnedRun || 0;
+    if (earned < requirement) return 0;
+    return Math.floor(Math.sqrt((10 * earned) / requirement));
+  }
+
+  function offlineCapSeconds(state) {
+    return MAX_OFFLINE_SECONDS + (state.infinities || 0) * 60 * 60;
   }
 
   function achievementMultiplier(state) {
@@ -488,11 +527,11 @@ const NemiiFactory = (() => {
   }
 
   function clickValue(state) {
-    return (1 + state.upgrades.click) * prestigeMultiplier(state);
+    return (1 + state.upgrades.click) * prestigeMultiplier(state) * infinityMultiplier(state);
   }
 
   function itemValue(state, kind) {
-    return ITEMS[kind].value * (1 + state.upgrades.value * 0.25) * prestigeMultiplier(state);
+    return ITEMS[kind].value * (1 + state.upgrades.value * 0.25) * prestigeMultiplier(state) * infinityMultiplier(state);
   }
 
   function addLog(state, message) {
@@ -868,8 +907,13 @@ const NemiiFactory = (() => {
     if (gain < 1) return { ok: false, gain: 0, reason: "夢のかけらを1個得るには、この周回で600稼ぐ必要があるよ" };
     const kept = {
       shards: state.shards + gain,
+      infinities: state.infinities || 0,
+      infinityPoints: state.infinityPoints || 0,
       earnedTotal: state.stats.earnedTotal,
       prestiges: state.stats.prestiges + 1,
+      totalPrestiges: (state.stats.totalPrestiges ?? state.stats.prestiges ?? 0) + 1,
+      maxShards: Math.max(state.stats.maxShards ?? state.shards ?? 0, state.shards + gain),
+      bestInfinityGain: state.stats.bestInfinityGain || 0,
       goalsClaimed: state.goalsClaimed.filter((id) => id === "prestige1"),
       achievementsUnlocked: [...state.achievementsUnlocked],
       lifetime: {
@@ -888,11 +932,17 @@ const NemiiFactory = (() => {
       },
     };
     const fresh = createState(now);
+    fresh.nemi = 10 + 40 * kept.infinityPoints;
     fresh.shards = kept.shards;
+    fresh.infinities = kept.infinities;
+    fresh.infinityPoints = kept.infinityPoints;
     fresh.stats.coresSold = kept.lifetime.shipped.core || 0;
     fresh.stats.runCoresSold = 0;
     fresh.stats.earnedTotal = kept.earnedTotal;
     fresh.stats.prestiges = kept.prestiges;
+    fresh.stats.totalPrestiges = kept.totalPrestiges;
+    fresh.stats.maxShards = kept.maxShards;
+    fresh.stats.bestInfinityGain = kept.bestInfinityGain;
     fresh.goalsClaimed = kept.goalsClaimed;
     fresh.achievementsUnlocked = kept.achievementsUnlocked;
     fresh.stats.lifetime = kept.lifetime;
@@ -902,8 +952,59 @@ const NemiiFactory = (() => {
     return { ok: true, gain, multiplier: prestigeMultiplier(state) };
   }
 
+  function infinity(state, now = Date.now()) {
+    const gain = infinityGain(state);
+    if (gain < 1) {
+      return { ok: false, gain: 0, reason: `インフィニティには、この周回で${formatNum(infinityRequirement(state))}稼ぐ必要があるよ` };
+    }
+    const kept = {
+      infinities: (state.infinities || 0) + 1,
+      infinityPoints: (state.infinityPoints || 0) + gain,
+      earnedTotal: state.stats.earnedTotal,
+      totalPrestiges: state.stats.totalPrestiges ?? state.stats.prestiges ?? 0,
+      maxShards: Math.max(state.stats.maxShards ?? 0, state.shards || 0),
+      bestInfinityGain: Math.max(state.stats.bestInfinityGain || 0, gain),
+      // 目標は転生目標まで巻き戻す（転生目標自体は達成済みのまま）。
+      goalsClaimed: state.goalsClaimed.filter((id) => id === "prestige1"),
+      achievementsUnlocked: [...state.achievementsUnlocked],
+      lifetime: {
+        shipped: { ...state.stats.lifetime.shipped },
+        upgradesBought: state.stats.lifetime.upgradesBought,
+        clicks: state.stats.lifetime.clicks,
+        placed: state.stats.lifetime.placed,
+        recoveries: state.stats.lifetime.recoveries,
+        sessions: state.stats.lifetime.sessions,
+        offlineCount: state.stats.lifetime.offlineCount,
+        bestClickBurst: state.stats.lifetime.bestClickBurst,
+        maxPrestigeGain: state.stats.lifetime.maxPrestigeGain,
+        fastPrestiges: state.stats.lifetime.fastPrestiges,
+        nightOpens: state.stats.lifetime.nightOpens,
+      },
+    };
+    const fresh = createState(now);
+    fresh.nemi = 40 + 40 * kept.infinityPoints;
+    fresh.shards = 0;
+    fresh.infinities = kept.infinities;
+    fresh.infinityPoints = kept.infinityPoints;
+    fresh.stats.coresSold = kept.lifetime.shipped.core || 0;
+    fresh.stats.runCoresSold = 0;
+    fresh.stats.earnedTotal = kept.earnedTotal;
+    fresh.stats.prestiges = 0;
+    fresh.stats.totalPrestiges = kept.totalPrestiges;
+    fresh.stats.maxShards = kept.maxShards;
+    fresh.stats.bestInfinityGain = kept.bestInfinityGain;
+    fresh.goalsClaimed = kept.goalsClaimed;
+    fresh.achievementsUnlocked = kept.achievementsUnlocked;
+    fresh.stats.lifetime = kept.lifetime;
+    fresh.log = [`インフィニティしたよ！∞のかけら +${gain}（合計${kept.infinityPoints}個、生産倍率 ×${formatNum(infinityMultiplier(fresh))}）♾️`];
+    Object.assign(state, fresh);
+    checkProgress(state);
+    return { ok: true, gain, infinities: state.infinities, infinityPoints: state.infinityPoints, multiplier: infinityMultiplier(state) };
+  }
+
   function simulateOffline(state, elapsedSeconds) {
-    const seconds = Math.min(MAX_OFFLINE_SECONDS, Math.max(0, finiteOr(elapsedSeconds, 0)));
+    const cap = offlineCapSeconds(state);
+    const seconds = Math.min(cap, Math.max(0, finiteOr(elapsedSeconds, 0)));
     const beforeEarned = state.stats.earnedTotal;
     const beforeShipped = { ...state.stats.shipped };
     tick(state, seconds);
@@ -913,7 +1014,7 @@ const NemiiFactory = (() => {
     }
     return {
       seconds,
-      capped: elapsedSeconds > MAX_OFFLINE_SECONDS,
+      capped: elapsedSeconds > cap,
       earned: state.stats.earnedTotal - beforeEarned,
       shipped: {
         dust: state.stats.shipped.dust - beforeShipped.dust,
@@ -938,13 +1039,20 @@ const NemiiFactory = (() => {
   }
 
   const NUM_UNITS = [
-    [1e20, "垓"], [1e16, "京"], [1e12, "兆"], [1e8, "億"], [1e4, "万"],
+    [1e48, "極"], [1e44, "載"], [1e40, "正"], [1e36, "澗"], [1e32, "溝"],
+    [1e28, "穣"], [1e24, "𥝱"], [1e20, "垓"], [1e16, "京"], [1e12, "兆"],
+    [1e8, "億"], [1e4, "万"],
   ];
 
-  // 大きな数字は万/億/兆/京/垓で省略表示する（内部計算は正確な値のまま）
+  // 大きな数字は万〜極で省略表示し、1e52以上は指数表記にする（内部計算は正確な値のまま）
   function formatNum(n) {
     if (!Number.isFinite(n)) return "∞";
     const abs = Math.abs(n);
+    if (abs >= 1e52) {
+      const exponent = Math.floor(Math.log10(abs));
+      const mantissa = n / Math.pow(10, exponent);
+      return `${mantissa.toFixed(2).replace(/\.0+$|(\.\d)0$/, "$1")}e${exponent}`;
+    }
     for (const [unit, label] of NUM_UNITS) {
       if (abs >= unit) {
         const text = (n / unit).toFixed(2).replace(/\.0+$|(\.\d)0$/, "$1");
@@ -992,6 +1100,10 @@ const NemiiFactory = (() => {
     coreLineCount,
     recordOpen,
     prestigeGain,
+    infinityMultiplier,
+    infinityRequirement,
+    infinityGain,
+    offlineCapSeconds,
     collectStar,
     placeBuilding,
     demolish,
@@ -999,6 +1111,7 @@ const NemiiFactory = (() => {
     buyUpgrade,
     tick,
     prestige,
+    infinity,
     simulateOffline,
     serialize,
     deserialize,
@@ -1023,6 +1136,9 @@ if (typeof document !== "undefined") {
   let lastFrame = performance.now();
   let lastSave = 0;
   let lastPanelRender = 0;
+  let lastRender = 0;
+  let infinityArmed = false;
+  let infinityArmTimer = null;
   let toastTimer = null;
 
   const $ = (selector) => document.querySelector(selector);
@@ -1077,7 +1193,7 @@ if (typeof document !== "undefined") {
         const timeText = hours ? `${hours}時間${minutes}分` : `${minutes}分`;
         const circuitText = result.shipped.circuit ? `、夢の回路 ${format(result.shipped.circuit)}個` : "";
         const coreText = result.shipped.core ? `、星核 ${format(result.shipped.core)}個` : "";
-        const message = `おかえり、ねみ🌙 ${timeText}の間にねみい度 +${format(result.earned)}、月の歯車 ${format(result.shipped.gear)}個${circuitText}${coreText}出荷したよ${result.capped ? "（オフライン進行は最大8時間）" : ""}`;
+        const message = `おかえり、ねみ🌙 ${timeText}の間にねみい度 +${format(result.earned)}、月の歯車 ${format(result.shipped.gear)}個${circuitText}${coreText}出荷したよ${result.capped ? `（オフライン進行は最大${8 + (state.infinities || 0)}時間）` : ""}`;
         state.log.push(message);
         state.log = state.log.slice(-30);
         showToast(message);
@@ -1269,6 +1385,7 @@ if (typeof document !== "undefined") {
     renderGoalBanner();
     setNum($("#nemi"), state.nemi);
     setNum($("#shards"), state.shards);
+    setNum($("#infinity-points"), state.infinityPoints || 0);
     const multiplier = G.prestigeMultiplier(state);
     const multiplierEl = $("#multiplier");
     multiplierEl.textContent = multiplier < 1e4 ? `×${multiplier.toFixed(2)}` : `×${format(multiplier)}`;
@@ -1289,6 +1406,26 @@ if (typeof document !== "undefined") {
     $("#prestige-note").textContent = gain >= 1
       ? `今転生すると夢のかけら +${format(gain)}。工場・ねみい度・強化はリセットされるよ。`
       : `この周回で ${format(state.stats.earnedRun)} / 600 稼ぐと夢のかけら1個で転生できるよ。`;
+    const infRequirement = G.infinityRequirement(state);
+    const infGain = G.infinityGain(state);
+    const infProgress = Math.min(1, (state.stats.earnedRun || 0) / infRequirement);
+    $("#infinity-condition").textContent =
+      `条件: この周回で ${format(infRequirement)} 稼ぐ（今 ${format(state.stats.earnedRun)} / ${format(infRequirement)}）`;
+    $("#infinity-condition").title = `条件 ${G.exactNum(infRequirement)} / 今 ${G.exactNum(state.stats.earnedRun)}`;
+    $("#infinity-progress-fill").style.width = `${Math.round(infProgress * 100)}%`;
+    setNum($("#infinity-gain"), infGain);
+    $("#infinity-note").textContent = infGain >= 1
+      ? `今インフィニティすると∞のかけら +${format(infGain)}。ねみい度・夢のかけら・転生回数・工場・強化はリセットされ、実績・生涯統計・∞のかけらは残るよ。`
+      : `あと ${format(Math.max(0, infRequirement - state.stats.earnedRun))} 稼ぐとインフィニティできるよ。∞のかけら1個ごとに生産倍率×2、開始ねみい度+40。`;
+    const infinityButton = $("#infinity-button");
+    infinityButton.disabled = infGain < 1;
+    if (infGain < 1) infinityArmed = false;
+    infinityButton.textContent = infinityArmed
+      ? "本当にインフィニティする？もう一度押して確定"
+      : `インフィニティする（∞のかけら +${format(infGain)}）`;
+    $("#infinity-status").textContent =
+      `インフィニティ ${format(state.infinities || 0)}回・∞倍率 ×${format(G.infinityMultiplier(state))}・放置上限 ${8 + (state.infinities || 0)}時間`;
+    $("#offline-note").textContent = `セーブはこのブラウザの localStorage に自動保存されます。オフライン進行は最大${8 + (state.infinities || 0)}時間です。`;
     $("#shipper-warning").hidden = !G.needsShipperWarning(state);
     renderGrid();
     renderTools();
@@ -1309,7 +1446,11 @@ if (typeof document !== "undefined") {
     const dt = Math.min(1, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
     if (dt > 0) G.tick(state, dt);
-    render(Date.now() - lastPanelRender > 500);
+    // 全体再描画は100ms間隔に間引いて、数字が大きくても描画を軽くする。
+    if (now - lastRender >= 100) {
+      lastRender = now;
+      render(Date.now() - lastPanelRender > 500);
+    }
     if (Date.now() - lastSave > 2000) save();
     requestAnimationFrame(frame);
   }
@@ -1362,6 +1503,23 @@ if (typeof document !== "undefined") {
       if (!window.confirm(`転生して夢のかけらを${format(gain)}個得る？ 工場・ねみい度・強化はリセットされるよ。`)) return;
       const result = G.prestige(state);
       showToast(result.ok ? `転生完了！夢のかけら +${format(result.gain)}🌙` : result.reason);
+      save();
+      render();
+    });
+    $("#infinity-button").addEventListener("click", () => {
+      const gain = G.infinityGain(state);
+      if (gain < 1) return;
+      if (!infinityArmed) {
+        infinityArmed = true;
+        clearTimeout(infinityArmTimer);
+        infinityArmTimer = setTimeout(() => { infinityArmed = false; render(); }, 5000);
+        render();
+        return;
+      }
+      clearTimeout(infinityArmTimer);
+      infinityArmed = false;
+      const result = G.infinity(state);
+      showToast(result.ok ? `インフィニティ完了！∞のかけら +${format(result.gain)}♾️` : result.reason);
       save();
       render();
     });
