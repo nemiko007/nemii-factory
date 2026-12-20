@@ -72,6 +72,27 @@ const NemiiFactory = (() => {
     { id: "buildings20", name: "ぎっしり工場", description: "設備を同時に20台置く", target: 20, metric: (s) => totalBuildings(s) },
     { id: "upgrades10", name: "強化はじめ", description: "アップグレードを累計10回買う", target: 10, metric: (s) => s.stats.lifetime.upgradesBought },
     { id: "upgrades30", name: "強化マスター", description: "アップグレードを累計30回買う", target: 30, metric: (s) => s.stats.lifetime.upgradesBought },
+    // ここから長期節目の追加20件（既存20件のID・条件は維持）
+    { id: "circuit750", name: "夢回路の大河", description: "夢の回路を累計750個出荷", target: 750, metric: (s) => s.stats.lifetime.shipped.circuit },
+    { id: "circuit3000", name: "夢の銀河回路", description: "夢の回路を累計3,000個出荷", target: 3000, metric: (s) => s.stats.lifetime.shipped.circuit },
+    { id: "gear2500", name: "月面歯車都市", description: "月の歯車を累計2,500個出荷", target: 2500, metric: (s) => s.stats.lifetime.shipped.gear },
+    { id: "ship10000", name: "星空物流大帝", description: "素材を累計10,000個出荷", target: 10000, metric: (s) => totalLifetimeShipped(s) },
+    { id: "earn10000000", name: "ねみい度1,000万", description: "累計ねみい度10,000,000を稼ぐ", target: 10000000, metric: (s) => s.stats.earnedTotal },
+    { id: "earn100000000", name: "ねみい度1億", description: "累計ねみい度100,000,000を稼ぐ", target: 100000000, metric: (s) => s.stats.earnedTotal },
+    { id: "earn1000000000", name: "ねみい度10億", description: "累計ねみい度1,000,000,000を稼ぐ", target: 1000000000, metric: (s) => s.stats.earnedTotal },
+    { id: "prestige10", name: "転生の達人", description: "10回転生する", target: 10, metric: (s) => s.stats.prestiges },
+    { id: "prestige20", name: "夢渡りの長老", description: "20回転生する", target: 20, metric: (s) => s.stats.prestiges },
+    { id: "shards25", name: "夢のかけら25", description: "夢のかけらを25個持つ", target: 25, metric: (s) => s.shards },
+    { id: "shards50", name: "夢のかけら50", description: "夢のかけらを50個持つ", target: 50, metric: (s) => s.shards },
+    { id: "shards100", name: "夢のかけら100", description: "夢のかけらを100個持つ", target: 100, metric: (s) => s.shards },
+    { id: "shards250", name: "夢のかけら250", description: "夢のかけらを250個持つ", target: 250, metric: (s) => s.shards },
+    { id: "shards500", name: "夢のかけら500", description: "夢のかけらを500個持つ", target: 500, metric: (s) => s.shards },
+    { id: "placed100", name: "建設ラッシュ", description: "設備を累計100台置く", target: 100, metric: (s) => s.stats.lifetime.placed },
+    { id: "placed300", name: "工場建築家", description: "設備を累計300台置く", target: 300, metric: (s) => s.stats.lifetime.placed },
+    { id: "clicks500", name: "星集め職人", description: "星を累計500回集める", target: 500, metric: (s) => s.stats.lifetime.clicks },
+    { id: "clicks2000", name: "星集め名人", description: "星を累計2,000回集める", target: 2000, metric: (s) => s.stats.lifetime.clicks },
+    { id: "upgrades75", name: "強化の探求者", description: "アップグレードを累計75回買う", target: 75, metric: (s) => s.stats.lifetime.upgradesBought },
+    { id: "buildings32", name: "超ぎっしり工場", description: "設備を同時に32台置く", target: 32, metric: (s) => totalBuildings(s) },
   ];
 
   function emptyCell() {
@@ -112,6 +133,8 @@ const NemiiFactory = (() => {
         lifetime: {
           shipped: { dust: 0, ingot: 0, gear: 0, circuit: 0 },
           upgradesBought: 0,
+          clicks: 0,
+          placed: 0,
         },
       },
       log: ["工場が動き始めたよ。星を集めながらラインを伸ばそう🌙"],
@@ -166,6 +189,15 @@ const NemiiFactory = (() => {
         upgradesBought: Math.max(
           totalUpgradeLevels(state),
           Math.floor(finiteOr(rawLifetime.upgradesBought, totalUpgradeLevels(state)))
+        ),
+        // 旧セーブには累計がないため、今周回の回数を累計の初期値として引き継ぐ。
+        clicks: Math.max(
+          Math.max(0, Math.floor(finiteOr(rawStats.clicks, 0))),
+          Math.floor(finiteOr(rawLifetime.clicks, 0))
+        ),
+        placed: Math.max(
+          Math.max(0, Math.floor(finiteOr(rawStats.placed, 0))),
+          Math.floor(finiteOr(rawLifetime.placed, 0))
         ),
       },
     };
@@ -275,6 +307,7 @@ const NemiiFactory = (() => {
   function collectStar(state) {
     const amount = clickValue(state);
     state.stats.clicks += 1;
+    state.stats.lifetime.clicks += 1;
     earn(state, amount);
     checkProgress(state);
     return amount;
@@ -293,6 +326,7 @@ const NemiiFactory = (() => {
     cell.timer = 0;
     cell.phase = "idle";
     state.stats.placed += 1;
+    state.stats.lifetime.placed += 1;
     addLog(state, `${BUILDINGS[type].name}を置いたよ（-${cost}）`);
     checkProgress(state);
     return { ok: true, cost };
@@ -537,6 +571,8 @@ const NemiiFactory = (() => {
       lifetime: {
         shipped: { ...state.stats.lifetime.shipped },
         upgradesBought: state.stats.lifetime.upgradesBought,
+        clicks: state.stats.lifetime.clicks,
+        placed: state.stats.lifetime.placed,
       },
     };
     const fresh = createState(now);
