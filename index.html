@@ -42,7 +42,14 @@
       </div>
     </section>
 
-    <section class="factory-card" aria-label="工場">
+    <nav class="tabs" role="tablist" aria-label="工場メニュー">
+      <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="factory">🏭 工場</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab="upgrades">⬆️ 強化</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab="achievements">🏆 実績</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab="prestige">🌙 転生</button>
+    </nav>
+
+    <section class="factory-card" aria-label="工場" data-panel="factory">
       <div class="factory-head">
         <div>
           <h2>工場フロア</h2>
@@ -73,7 +80,7 @@
       <p class="hint">流れは「採掘機 → ベルト → 炉 → ベルト → 組み立て機 → ベルト → 出荷ポスト」。夢織り機は月の歯車を2個集めて夢の回路にするよ。</p>
     </section>
 
-    <div class="columns">
+    <div class="columns" data-panel="upgrades" hidden>
       <section class="panel" aria-label="アップグレード">
         <h2>アップグレード</h2>
         <div id="upgrades" class="upgrades"></div>
@@ -86,16 +93,16 @@
       </section>
     </div>
 
-    <section class="panel achievements-panel" aria-label="実績">
+    <section class="panel achievements-panel" aria-label="実績" data-panel="achievements" hidden>
       <div class="panel-head">
         <h2>実績 🏆</h2>
-        <strong id="achievement-summary">0 / 62 解除・生産ボーナス +0%</strong>
+        <strong id="achievement-summary">0 / 63 解除・生産ボーナス +0%</strong>
       </div>
       <p class="small">実績を1件解除するごとに、工場の生産速度が恒久的に +2% されるよ。転生しても実績とボーナスは残るよ。</p>
       <ul id="achievements" class="achievements"></ul>
     </section>
 
-    <div class="columns">
+    <div class="columns" data-panel="prestige" hidden>
       <section class="panel prestige" aria-label="転生">
         <h2>転生 🌙</h2>
         <p>工場をリセットして夢のかけらを得ると、永久倍率が上がるよ。かけら1個ごとに +15%。</p>
@@ -128,8 +135,8 @@
       <li>出荷ポストに入るとねみい度になる。加工した素材ほど高く売れる。</li>
       <li>アップグレードと設備増設でラインを太くしよう。</li>
       <li>この周回で600以上稼ぐと転生でき、夢のかけらで永久に加速する。</li>
-      <li>工場は10列×8行。採掘機は鉱脈（✦、全部で9つ）の上にだけ置ける。スマホでは「拡大表示」でスクロールしながらタップしやすくできる。</li>
-      <li>実績は全62件（うち特殊実績22件）。1件解除ごとに生産速度が恒久的に +2% される。</li>
+      <li>工場は10列×8行。採掘機は鉱脈（✦、全部で15か所）の上にだけ置ける。スマホでは「拡大表示」でスクロールしながらタップしやすくできる。</li>
+      <li>実績は全63件（うち特殊実績23件）。1件解除ごとに生産速度が恒久的に +2% される。</li>
     </ol>
     <p>置いた設備は「回転」で向き変更、「撤去」で半額返金。ベルトと撤去はドラッグでも使えるよ。</p>
     <button id="help-close" class="collect-button" type="button">閉じる</button>

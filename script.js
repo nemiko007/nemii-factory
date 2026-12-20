@@ -13,11 +13,13 @@ const NemiiFactory = (() => {
   const HEIGHT = ROWS;
   const OLD_COLS = 8;
   const OLD_ROWS = 6;
-  // 鉱脈は全部で9つ。採掘機は鉱脈の上にだけ置ける（旧セーブの既存採掘機はそのまま動く）。
+  // 鉱脈は全部で15か所。採掘機は鉱脈の上にだけ置ける（旧セーブの既存採掘機はそのまま動く）。
   const VEINS = [
     { x: 0, y: 2 }, { x: 3, y: 0 }, { x: 6, y: 1 },
     { x: 2, y: 4 }, { x: 5, y: 5 }, { x: 7, y: 7 },
     { x: 0, y: 7 }, { x: 9, y: 3 }, { x: 9, y: 6 },
+    { x: 9, y: 0 }, { x: 1, y: 2 }, { x: 5, y: 2 },
+    { x: 2, y: 6 }, { x: 6, y: 6 }, { x: 9, y: 5 },
   ];
   const SAVE_KEY = "nemii-factory-save-v1";
   const MAX_OFFLINE_SECONDS = 8 * 60 * 60;
@@ -128,6 +130,8 @@ const NemiiFactory = (() => {
     // 工場拡張（10×8）で追加した2件
     { id: "sp-expansion", name: "拡張工事完了", description: "新エリア（右2列または下2行）に設備を置く", target: 1, special: true, metric: (s) => expansionBuildingCount(s) },
     { id: "sp-miners-9", name: "全鉱脈制覇・改", description: "採掘機を同時に9台置く", target: 9, special: true, metric: (s) => buildingCount(s, "miner") },
+    // 鉱脈15か所への増設で追加
+    { id: "sp-miners-15", name: "全鉱脈制覇・真", description: "採掘機を同時に15台置く", target: 15, special: true, metric: (s) => buildingCount(s, "miner") },
   ];
 
   function emptyCell() {
@@ -1119,6 +1123,24 @@ if (typeof document !== "undefined") {
     buildGrid();
     buildTools();
     render();
+
+    // タブ切替: 転生・強化・実績などをグリッドより前に置いて押しやすくする
+    const tabButtons = document.querySelectorAll("[data-tab]");
+    const tabPanels = document.querySelectorAll("[data-panel]");
+    const selectTab = (name) => {
+      tabButtons.forEach((button) => {
+        const active = button.dataset.tab === name;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", String(active));
+      });
+      tabPanels.forEach((panel) => {
+        panel.hidden = panel.dataset.panel !== name;
+      });
+    };
+    tabButtons.forEach((button) => {
+      button.addEventListener("click", () => selectTab(button.dataset.tab));
+    });
+    selectTab("factory");
 
     $("#collect").addEventListener("click", () => {
       const amount = G.collectStar(state);
