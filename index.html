@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="星くずを加工して月の歯車を出荷する、放置・工場自動化ゲーム「ねみい工場」">
+  <title>ねみい工場</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">放置 × 工場自動化</p>
+        <h1>ねみい工場 🌙</h1>
+        <p class="lead">星くずを掘って、星インゴットにして、月の歯車を出荷しよう。ねみい間も工場は回るよ。</p>
+      </div>
+      <button id="help-button" class="ghost-button" type="button">遊び方</button>
+    </header>
+
+    <section class="stats" aria-label="資源">
+      <div class="stat main-stat">
+        <span>ねみい度</span>
+        <strong><span id="nemi">0</span> 🌙</strong>
+      </div>
+      <div class="stat">
+        <span>夢のかけら</span>
+        <strong id="shards">0</strong>
+      </div>
+      <div class="stat">
+        <span>永久倍率</span>
+        <strong id="multiplier">×1.00</strong>
+      </div>
+      <div class="stat">
+        <span>月の歯車 出荷</span>
+        <strong id="shipped-gear">0</strong>
+      </div>
+    </section>
+
+    <section class="factory-card" aria-label="工場">
+      <div class="factory-head">
+        <div>
+          <h2>工場フロア</h2>
+          <p>設備を選んで空きマスをタップ。ベルトはドラッグで連続配置できるよ。</p>
+        </div>
+        <button id="collect" class="collect-button" type="button">
+          ⭐ 星を集める <span id="click-value">+1</span>
+        </button>
+      </div>
+
+      <div id="grid" class="grid" aria-label="8列6行の工場グリッド"></div>
+
+      <div class="tool-head">
+        <h3>設備・道具</h3>
+        <button id="direction" class="direction-button" type="button">
+          <span id="direction-label">向き: → 右</span> ↻
+        </button>
+      </div>
+      <div id="tools" class="tools"></div>
+      <p class="hint">流れは「採掘機 → ベルト → 炉 → ベルト → 組み立て機 → ベルト → 出荷ポスト」。矢印の向きに出力するよ。</p>
+    </section>
+
+    <div class="columns">
+      <section class="panel" aria-label="アップグレード">
+        <h2>アップグレード</h2>
+        <div id="upgrades" class="upgrades"></div>
+      </section>
+
+      <section class="panel" aria-label="目標">
+        <h2>目標ガイド</h2>
+        <ul id="goals" class="goals"></ul>
+        <p class="small">この周回の獲得: <strong id="earned-run">0</strong> 🌙</p>
+      </section>
+    </div>
+
+    <div class="columns">
+      <section class="panel prestige" aria-label="転生">
+        <h2>転生 🌙</h2>
+        <p>工場をリセットして夢のかけらを得ると、永久倍率が上がるよ。かけら1個ごとに +15%。</p>
+        <p id="prestige-note" class="small"></p>
+        <button id="prestige-button" class="prestige-button" type="button" disabled>
+          転生する（夢のかけら +<span id="prestige-gain">0</span>）
+        </button>
+      </section>
+
+      <section class="panel" aria-label="ログ">
+        <h2>工場ログ</h2>
+        <ul id="log" class="log"></ul>
+        <button id="reset-button" class="danger-button" type="button">セーブをリセット</button>
+      </section>
+    </div>
+
+    <footer>
+      <p>セーブはこのブラウザの localStorage に自動保存されます。オフライン進行は最大8時間です。</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="help" class="help">
+    <h2>遊び方</h2>
+    <ol>
+      <li>「星を集める」で最初のねみい度を稼ぐ。</li>
+      <li>設備を選んで空きマスに置く。向きボタンで出力方向を変えられる。</li>
+      <li>採掘機が星くずを掘り、炉で星インゴット、組み立て機で月の歯車になる。</li>
+      <li>出荷ポストに入るとねみい度になる。加工した素材ほど高く売れる。</li>
+      <li>アップグレードと設備増設でラインを太くしよう。</li>
+      <li>この周回で600以上稼ぐと転生でき、夢のかけらで永久に加速する。</li>
+    </ol>
+    <p>置いた設備は「回転」で向き変更、「撤去」で半額返金。ベルトと撤去はドラッグでも使えるよ。</p>
+    <button id="help-close" class="collect-button" type="button">閉じる</button>
+  </dialog>
+</body>
+</html>
