@@ -7,8 +7,18 @@
  */
 
 const NemiiFactory = (() => {
-  const WIDTH = 8;
-  const HEIGHT = 6;
+  const COLS = 10;
+  const ROWS = 8;
+  const WIDTH = COLS;
+  const HEIGHT = ROWS;
+  const OLD_COLS = 8;
+  const OLD_ROWS = 6;
+  // 鉱脈は全部で9つ。採掘機は鉱脈の上にだけ置ける（旧セーブの既存採掘機はそのまま動く）。
+  const VEINS = [
+    { x: 0, y: 2 }, { x: 3, y: 0 }, { x: 6, y: 1 },
+    { x: 2, y: 4 }, { x: 5, y: 5 }, { x: 7, y: 7 },
+    { x: 0, y: 7 }, { x: 9, y: 3 }, { x: 9, y: 6 },
+  ];
   const SAVE_KEY = "nemii-factory-save-v1";
   const MAX_OFFLINE_SECONDS = 8 * 60 * 60;
   const DIRS = [
@@ -115,6 +125,9 @@ const NemiiFactory = (() => {
     { id: "sp-prestige-gain-100", name: "夢の爆発", description: "一度の転生で夢のかけらを100個得る", target: 100, special: true, metric: (s) => s.stats.lifetime.maxPrestigeGain },
     { id: "sp-fast-prestige", name: "スピード転生", description: "周回開始から2時間以内に転生する", target: 1, special: true, metric: (s) => s.stats.lifetime.fastPrestiges },
     { id: "sp-night-owl", name: "夜更かし工場長", description: "深夜0〜5時にゲームを開く", target: 1, special: true, metric: (s) => s.stats.lifetime.nightOpens },
+    // 工場拡張（10×8）で追加した2件
+    { id: "sp-expansion", name: "拡張工事完了", description: "新エリア（右2列または下2行）に設備を置く", target: 1, special: true, metric: (s) => expansionBuildingCount(s) },
+    { id: "sp-miners-9", name: "全鉱脈制覇・改", description: "採掘機を同時に9台置く", target: 9, special: true, metric: (s) => buildingCount(s, "miner") },
   ];
 
   function emptyCell() {
@@ -251,22 +264,31 @@ const NemiiFactory = (() => {
     state.log = Array.isArray(raw.log) ? raw.log.slice(-30).map(String) : base.log;
     state.lastSavedAt = finiteOr(raw.lastSavedAt, now);
 
-    if (!Array.isArray(raw.grid) || raw.grid.length !== WIDTH * HEIGHT) {
-      state.grid = base.grid;
+    const normalizeCell = (cell) => {
+      if (!cell || !BUILDINGS[cell.type]) return emptyCell();
+      const item = ITEMS[cell.item] ? cell.item : null;
+      const maxCount = cell.type === "dreamweaver" && item === "gear" ? 2 : 1;
+      return {
+        type: cell.type,
+        dir: clampInt(cell.dir, 0, 3),
+        item,
+        count: item ? clampInt(cell.count, 1, maxCount) : 0,
+        timer: Math.max(0, finiteOr(cell.timer, 0)),
+        phase: ["idle", "processing", "done"].includes(cell.phase) ? cell.phase : "idle",
+      };
+    };
+    if (Array.isArray(raw.grid) && raw.grid.length === COLS * ROWS) {
+      state.grid = raw.grid.map(normalizeCell);
+    } else if (Array.isArray(raw.grid) && raw.grid.length === OLD_COLS * OLD_ROWS) {
+      // 旧8×6セーブは左上基準で10×8へ移行し、既存設備の配置を保持する。
+      state.grid = Array.from({ length: COLS * ROWS }, emptyCell);
+      for (let y = 0; y < OLD_ROWS; y++) {
+        for (let x = 0; x < OLD_COLS; x++) {
+          state.grid[y * COLS + x] = normalizeCell(raw.grid[y * OLD_COLS + x]);
+        }
+      }
     } else {
-      state.grid = raw.grid.map((cell) => {
-        if (!cell || !BUILDINGS[cell.type]) return emptyCell();
-        const item = ITEMS[cell.item] ? cell.item : null;
-        const maxCount = cell.type === "dreamweaver" && item === "gear" ? 2 : 1;
-        return {
-          type: cell.type,
-          dir: clampInt(cell.dir, 0, 3),
-          item,
-          count: item ? clampInt(cell.count, 1, maxCount) : 0,
-          timer: Math.max(0, finiteOr(cell.timer, 0)),
-          phase: ["idle", "processing", "done"].includes(cell.phase) ? cell.phase : "idle",
-        };
-      });
+      state.grid = base.grid;
     }
     // 旧セーブの数値から実績を遡って解除する。
     checkAchievements(state, { summaryLog: true });
@@ -308,6 +330,21 @@ const NemiiFactory = (() => {
 
   function buildingCount(state, type) {
     return state.grid.filter((cell) => cell.type === type).length;
+  }
+
+  function isVein(x, y) {
+    return VEINS.some((v) => v.x === x && v.y === y);
+  }
+
+  // 拡張で増えた新エリア（右2列または下2行）にある設備の数。
+  function expansionBuildingCount(state) {
+    let count = 0;
+    state.grid.forEach((cell, index) => {
+      const x = index % COLS;
+      const y = Math.floor(index / COLS);
+      if (cell.type && (x >= OLD_COLS || y >= OLD_ROWS)) count += 1;
+    });
+    return count;
   }
 
   function needsShipperWarning(state) {
@@ -423,6 +460,7 @@ const NemiiFactory = (() => {
   function placeBuilding(state, x, y, type, dir = 0) {
     const cell = cellAt(state, x, y);
     if (!cell || cell.type || !BUILDINGS[type]) return { ok: false, reason: "置けない場所だよ" };
+    if (type === "miner" && !isVein(x, y)) return { ok: false, reason: "採掘機は鉱脈（✦）の上にだけ置けるよ" };
     const cost = buildingCost(state, type);
     if (state.nemi < cost) return { ok: false, reason: `ねみい度が ${Math.ceil(cost - state.nemi)} 足りないよ` };
     state.nemi -= cost;
@@ -761,8 +799,13 @@ const NemiiFactory = (() => {
   }
 
   return {
+    COLS,
+    ROWS,
     WIDTH,
     HEIGHT,
+    VEINS,
+    isVein,
+    expansionBuildingCount,
     SAVE_KEY,
     MAX_OFFLINE_SECONDS,
     DIRS,
@@ -809,6 +852,7 @@ if (typeof document !== "undefined") {
   let selectedTool = "belt";
   let selectedDir = 0;
   let pointerDown = false;
+  let zoomed = false;
   let lastFrame = performance.now();
   let lastSave = 0;
   let lastPanelRender = 0;
@@ -883,7 +927,7 @@ if (typeof document !== "undefined") {
         button.className = "cell";
         button.dataset.x = x;
         button.dataset.y = y;
-        button.innerHTML = '<span class="building"></span><span class="arrow"></span><span class="item"></span>';
+        button.innerHTML = '<span class="vein-marker"></span><span class="building"></span><span class="arrow"></span><span class="item"></span>';
         button.addEventListener("pointerdown", (event) => {
           event.preventDefault();
           pointerDown = true;
@@ -960,8 +1004,11 @@ if (typeof document !== "undefined") {
       const el = cells[i];
       const x = i % G.WIDTH;
       const y = Math.floor(i / G.WIDTH);
-      el.className = `cell${cell.type ? ` has-${cell.type}` : ""}`;
-      el.setAttribute("aria-label", cell.type ? `${x + 1},${y + 1} ${G.BUILDINGS[cell.type].name}` : `${x + 1},${y + 1} 空き`);
+      const vein = G.isVein(x, y);
+      const expansion = x >= 8 || y >= 6;
+      el.className = `cell${cell.type ? ` has-${cell.type}` : ""}${vein ? " vein" : ""}${expansion ? " expansion" : ""}`;
+      el.setAttribute("aria-label", cell.type ? `${x + 1},${y + 1} ${G.BUILDINGS[cell.type].name}` : `${x + 1},${y + 1} ${vein ? "鉱脈" : "空き"}`);
+      el.querySelector(".vein-marker").textContent = vein && !cell.type ? "✦" : "";
       el.querySelector(".building").textContent = cell.type ? G.BUILDINGS[cell.type].icon : "";
       const arrow = el.querySelector(".arrow");
       arrow.textContent = cell.type && cell.type !== "shipper" ? "→" : "";
@@ -1078,6 +1125,13 @@ if (typeof document !== "undefined") {
       showToast(`星を集めたよ +${format(amount)}🌙`);
       save();
       render();
+    });
+    $("#zoom-toggle").addEventListener("click", () => {
+      zoomed = !zoomed;
+      $("#grid-scroll").classList.toggle("zoomed", zoomed);
+      const button = $("#zoom-toggle");
+      button.textContent = zoomed ? "全体表示" : "拡大表示";
+      button.setAttribute("aria-pressed", String(zoomed));
     });
     $("#direction").addEventListener("click", () => {
       selectedDir = (selectedDir + 1) % 4;

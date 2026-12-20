@@ -46,11 +46,14 @@
       <div class="factory-head">
         <div>
           <h2>工場フロア</h2>
-          <p>設備を選んで空きマスをタップ。ベルトはドラッグで連続配置できるよ。</p>
+          <p>10列×8行の工場フロア。設備を選んで空きマスをタップ。採掘機は鉱脈（✦）の上に置いてね。ベルトはドラッグで連続配置できるよ。</p>
         </div>
-        <button id="collect" class="collect-button" type="button">
-          ⭐ 星を集める <span id="click-value">+1</span>
-        </button>
+        <div class="factory-actions">
+          <button id="zoom-toggle" class="ghost-button" type="button" aria-pressed="false">拡大表示</button>
+          <button id="collect" class="collect-button" type="button">
+            ⭐ 星を集める <span id="click-value">+1</span>
+          </button>
+        </div>
       </div>
 
       <div id="shipper-warning" class="shipper-warning" role="alert" hidden>
@@ -58,7 +61,7 @@
         <span>生産設備はあるのに出荷先がないから、素材が詰まって収入が止まっちゃう。ラインの先に出荷ポストを置いてね。</span>
       </div>
 
-      <div id="grid" class="grid" aria-label="8列6行の工場グリッド"></div>
+      <div id="grid-scroll" class="grid-scroll"><div id="grid" class="grid" aria-label="10列8行の工場グリッド"></div></div>
 
       <div class="tool-head">
         <h3>設備・道具</h3>
@@ -86,7 +89,7 @@
     <section class="panel achievements-panel" aria-label="実績">
       <div class="panel-head">
         <h2>実績 🏆</h2>
-        <strong id="achievement-summary">0 / 60 解除・生産ボーナス +0%</strong>
+        <strong id="achievement-summary">0 / 62 解除・生産ボーナス +0%</strong>
       </div>
       <p class="small">実績を1件解除するごとに、工場の生産速度が恒久的に +2% されるよ。転生しても実績とボーナスは残るよ。</p>
       <ul id="achievements" class="achievements"></ul>
@@ -125,7 +128,8 @@
       <li>出荷ポストに入るとねみい度になる。加工した素材ほど高く売れる。</li>
       <li>アップグレードと設備増設でラインを太くしよう。</li>
       <li>この周回で600以上稼ぐと転生でき、夢のかけらで永久に加速する。</li>
-      <li>実績は全60件（うち特殊実績20件）。1件解除ごとに生産速度が恒久的に +2% される。</li>
+      <li>工場は10列×8行。採掘機は鉱脈（✦、全部で9つ）の上にだけ置ける。スマホでは「拡大表示」でスクロールしながらタップしやすくできる。</li>
+      <li>実績は全62件（うち特殊実績22件）。1件解除ごとに生産速度が恒久的に +2% される。</li>
     </ol>
     <p>置いた設備は「回転」で向き変更、「撤去」で半額返金。ベルトと撤去はドラッグでも使えるよ。</p>
     <button id="help-close" class="collect-button" type="button">閉じる</button>

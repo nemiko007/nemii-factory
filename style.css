@@ -200,14 +200,56 @@ footer p,
   transform: translateY(1px) scale(0.99);
 }
 
+.factory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.grid-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 18px 0;
+  -webkit-overflow-scrolling: touch;
+}
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: clamp(4px, 1vw, 8px);
-  margin: 18px 0;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: clamp(3px, 0.8vw, 8px);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* 拡大表示: グリッドを広げて横スクロールで移動しながらタップする */
+.grid-scroll.zoomed .grid {
+  min-width: 680px;
+  touch-action: pan-x pan-y;
+}
+
+.cell.vein {
+  border-color: rgba(255, 217, 26, 0.55);
+  background:
+    radial-gradient(circle, rgba(255, 217, 26, 0.28), transparent 62%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025)),
+    #2a2a52;
+}
+
+.cell.expansion {
+  box-shadow: inset 0 0 0 1px rgba(255, 79, 216, 0.28);
+}
+
+.cell .vein-marker {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: clamp(0.8rem, 3vw, 1.3rem);
+  text-shadow: 0 0 8px rgba(255, 217, 26, 0.8);
+  pointer-events: none;
 }
 
 .cell {
