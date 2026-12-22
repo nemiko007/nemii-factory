@@ -186,6 +186,28 @@ const NemiiFactory = (() => {
     { id: "placed-2500", name: "建設2,500台", description: "設備を累計2,500台置く", target: 2500, metric: (s) => s.stats.lifetime.placed },
     // アプリ版のモコ自動プレイ枠は、単体版では起動回数に読み替え
     { id: "sp-sessions-250", name: "モコの常連工場", description: "ゲームを250回開く", target: 250, special: true, metric: (s) => s.stats.lifetime.sessions },
+    // 実績の残りが10件になったため追加した長期節目・特殊実績20件（既存108件のID・条件は維持）
+    { id: "ore-1000000", name: "星くず100万個", description: "星くずを累計1,000,000個出荷", target: 1000000, metric: (s) => s.stats.lifetime.shipped.dust },
+    { id: "ore-2500000", name: "星くず250万個", description: "星くずを累計2,500,000個出荷", target: 2500000, metric: (s) => s.stats.lifetime.shipped.dust },
+    { id: "ingot-100000", name: "星インゴット10万個", description: "星インゴットを累計100,000個出荷", target: 100000, metric: (s) => s.stats.lifetime.shipped.ingot },
+    { id: "ingot-250000", name: "星インゴット25万個", description: "星インゴットを累計250,000個出荷", target: 250000, metric: (s) => s.stats.lifetime.shipped.ingot },
+    { id: "gear-25000", name: "月の歯車2.5万個", description: "月の歯車を累計25,000個出荷", target: 25000, metric: (s) => s.stats.lifetime.shipped.gear },
+    { id: "circuit-100000", name: "夢の回路10万個", description: "夢の回路を累計100,000個出荷", target: 100000, metric: (s) => s.stats.lifetime.shipped.circuit },
+    { id: "circuit-250000", name: "夢の回路25万個", description: "夢の回路を累計250,000個出荷", target: 250000, metric: (s) => s.stats.lifetime.shipped.circuit },
+    { id: "core-100000", name: "星核10万個", description: "星核を累計100,000個出荷", target: 100000, metric: (s) => s.stats.lifetime.shipped.core },
+    { id: "core-250000", name: "星核25万個", description: "星核を累計250,000個出荷", target: 250000, metric: (s) => s.stats.lifetime.shipped.core },
+    { id: "earned-1000kei", name: "ねみい度1000京突破", description: "累計ねみい度1000京を稼ぐ", target: 1e19, metric: (s) => s.stats.earnedTotal },
+    { id: "earned-1gai-true", name: "ねみい度1垓突破・真", description: "累計ねみい度1垓を稼ぐ", target: 1e20, metric: (s) => s.stats.earnedTotal },
+    { id: "prestige-150", name: "転生150回の達人", description: "150回転生する", target: 150, metric: (s) => s.stats.totalPrestiges ?? s.stats.prestiges ?? 0 },
+    { id: "prestige-200", name: "輪廻200回", description: "200回転生する", target: 200, metric: (s) => s.stats.totalPrestiges ?? s.stats.prestiges ?? 0 },
+    { id: "shards-100000000", name: "夢のかけら1億個", description: "夢のかけらを100,000,000個持つ", target: 100000000, metric: (s) => s.stats.maxShards ?? s.shards ?? 0 },
+    { id: "shards-250000000", name: "夢のかけら2.5億個", description: "夢のかけらを250,000,000個持つ", target: 250000000, metric: (s) => s.stats.maxShards ?? s.shards ?? 0 },
+    { id: "placed-5000", name: "建設5,000台", description: "設備を累計5,000台置く", target: 5000, metric: (s) => s.stats.lifetime.placed },
+    { id: "placed-10000", name: "建設1万台", description: "設備を累計10,000台置く", target: 10000, metric: (s) => s.stats.lifetime.placed },
+    { id: "clicks-10000", name: "星集め1万回", description: "星を累計10,000回集める", target: 10000, metric: (s) => s.stats.lifetime.clicks },
+    // アプリ版のモコ自動プレイ枠は、単体版では起動回数に読み替え
+    { id: "sp-sessions-500", name: "モコの常連工場・真", description: "ゲームを500回開く", target: 500, special: true, metric: (s) => s.stats.lifetime.sessions },
+    { id: "sp-night-100", name: "夜更かし工場長・真", description: "深夜0〜5時にゲームを100回開く", target: 100, special: true, metric: (s) => s.stats.lifetime.nightOpens },
   ];
 
   function emptyCell() {
@@ -693,6 +715,8 @@ const NemiiFactory = (() => {
   // 実績解除数に応じた工場長ランク（表示のみ、バランスには影響しない）。
   function factoryRank(unlocked) {
     if (unlocked >= ACHIEVEMENTS.length) return "実績コンプリート工場長";
+    if (unlocked >= 120) return "夢の支配者工場長";
+    if (unlocked >= 110) return "宇宙工場長";
     if (unlocked >= 100) return "無限工場長";
     if (unlocked >= 90) return "銀河工場長";
     if (unlocked >= 80) return "星核マスター工場長";
