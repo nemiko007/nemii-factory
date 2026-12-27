@@ -208,6 +208,27 @@ const NemiiFactory = (() => {
     // アプリ版のモコ自動プレイ枠は、単体版では起動回数に読み替え
     { id: "sp-sessions-500", name: "モコの常連工場・真", description: "ゲームを500回開く", target: 500, special: true, metric: (s) => s.stats.lifetime.sessions },
     { id: "sp-night-100", name: "夜更かし工場長・真", description: "深夜0〜5時にゲームを100回開く", target: 100, special: true, metric: (s) => s.stats.lifetime.nightOpens },
+    // 実績の残りが10件になったため追加した長期節目実績20件（既存128件のID・条件は維持）
+    { id: "ore-5000000", name: "星くず500万個", description: "星くずを累計5,000,000個出荷", target: 5000000, metric: (s) => s.stats.lifetime.shipped.dust },
+    { id: "ore-10000000", name: "星くず1000万個", description: "星くずを累計10,000,000個出荷", target: 10000000, metric: (s) => s.stats.lifetime.shipped.dust },
+    { id: "ingot-500000", name: "星インゴット50万個", description: "星インゴットを累計500,000個出荷", target: 500000, metric: (s) => s.stats.lifetime.shipped.ingot },
+    { id: "ingot-1000000", name: "星インゴット100万個", description: "星インゴットを累計1,000,000個出荷", target: 1000000, metric: (s) => s.stats.lifetime.shipped.ingot },
+    { id: "gear-100000", name: "月の歯車10万個", description: "月の歯車を累計100,000個出荷", target: 100000, metric: (s) => s.stats.lifetime.shipped.gear },
+    { id: "gear-250000", name: "月の歯車25万個", description: "月の歯車を累計250,000個出荷", target: 250000, metric: (s) => s.stats.lifetime.shipped.gear },
+    { id: "circuit-500000", name: "夢の回路50万個", description: "夢の回路を累計500,000個出荷", target: 500000, metric: (s) => s.stats.lifetime.shipped.circuit },
+    { id: "core-500000", name: "星核50万個", description: "星核を累計500,000個出荷", target: 500000, metric: (s) => s.stats.lifetime.shipped.core },
+    { id: "earned-1sei", name: "ねみい度1正突破", description: "累計ねみい度1正を稼ぐ", target: 1e40, metric: (s) => s.stats.earnedTotal },
+    { id: "earned-1sai", name: "ねみい度1載突破", description: "累計ねみい度1載を稼ぐ", target: 1e44, metric: (s) => s.stats.earnedTotal },
+    { id: "prestige-250", name: "転生250回の達人", description: "250回転生する", target: 250, metric: (s) => s.stats.totalPrestiges ?? s.stats.prestiges ?? 0 },
+    { id: "prestige-300", name: "輪廻300回", description: "300回転生する", target: 300, metric: (s) => s.stats.totalPrestiges ?? s.stats.prestiges ?? 0 },
+    { id: "shards-10000000000000", name: "夢のかけら10兆個", description: "夢のかけらを10,000,000,000,000個持つ", target: 10000000000000, metric: (s) => s.stats.maxShards ?? s.shards ?? 0 },
+    { id: "shards-100000000000000", name: "夢のかけら100兆個", description: "夢のかけらを100,000,000,000,000個持つ", target: 100000000000000, metric: (s) => s.stats.maxShards ?? s.shards ?? 0 },
+    { id: "placed-15000", name: "建設1.5万台", description: "設備を累計15,000台置く", target: 15000, metric: (s) => s.stats.lifetime.placed },
+    { id: "placed-25000", name: "建設2.5万台", description: "設備を累計25,000台置く", target: 25000, metric: (s) => s.stats.lifetime.placed },
+    { id: "inf-30", name: "インフィニティ30回", description: "インフィニティを30回する", target: 30, metric: (s) => s.infinities ?? 0 },
+    { id: "inf-50", name: "無限の果ての工場長", description: "インフィニティを50回する", target: 50, metric: (s) => s.infinities ?? 0 },
+    { id: "inf-points-1000000", name: "∞のかけら100万個", description: "∞のかけらを1,000,000個持つ", target: 1000000, metric: (s) => s.infinityPoints ?? 0 },
+    { id: "inf-points-10000000", name: "∞のかけら1000万個", description: "∞のかけらを10,000,000個持つ", target: 10000000, metric: (s) => s.infinityPoints ?? 0 },
   ];
 
   function emptyCell() {
@@ -423,18 +444,23 @@ const NemiiFactory = (() => {
   }
 
   function infinityMultiplier(state) {
-    return Math.pow(2, state.infinityPoints || 0);
+    // 100個までは1個ごとに×2。それを超えた分は指数が200に近づく形で逓減し、
+    // ∞のかけらが何百万個になっても倍率がInfinityにならないようにする。
+    const points = Math.max(0, finiteOr(state.infinityPoints, 0));
+    const exponent = points <= 100 ? points : 100 + 100 * (1 - Math.exp(-(points - 100) / 100));
+    return Math.pow(2, exponent);
   }
 
   function infinityRequirement(state) {
-    return 1e12 * Math.pow(100, state.infinities || 0);
+    return Math.min(1e308, 1e12 * Math.pow(100, Math.max(0, finiteOr(state.infinities, 0))));
   }
 
   function infinityGain(state) {
     const requirement = infinityRequirement(state);
     const earned = state.stats.earnedRun || 0;
     if (earned < requirement) return 0;
-    return Math.floor(Math.sqrt((10 * earned) / requirement));
+    const gain = Math.floor(Math.sqrt((10 * earned) / requirement));
+    return Number.isFinite(gain) ? gain : 0;
   }
 
   function offlineCapSeconds(state) {
@@ -715,6 +741,8 @@ const NemiiFactory = (() => {
   // 実績解除数に応じた工場長ランク（表示のみ、バランスには影響しない）。
   function factoryRank(unlocked) {
     if (unlocked >= ACHIEVEMENTS.length) return "実績コンプリート工場長";
+    if (unlocked >= 140) return "ねみい神工場長";
+    if (unlocked >= 130) return "次元工場長";
     if (unlocked >= 120) return "夢の支配者工場長";
     if (unlocked >= 110) return "宇宙工場長";
     if (unlocked >= 100) return "無限工場長";
